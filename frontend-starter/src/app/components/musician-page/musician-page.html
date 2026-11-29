@@ -1,0 +1,93 @@
+@if (loading() && !profile()) {
+  <p role="status">Chargement…</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (profile(); as p) {
+  @if (p.relation === 'self') {
+    <!-- Mon profil public = ma vitrine : exactement ce que voient les autres. -->
+    <p class="self-note" role="note">
+      👁️ Votre profil tel que le voient les autres musiciens : seulement vos fichiers publics.
+      Vos fichiers privés sont dans <a routerLink="/tracks">Mes pistes</a>.
+    </p>
+  }
+
+  <!-- ================= En-tête du profil (comme Instagram) ================= -->
+  <section class="head">
+    @if (p.musician.avatarUrl) {
+      <img class="avatar" [src]="p.musician.avatarUrl" alt="Photo de {{ p.musician.name }}" />
+    } @else {
+      <span class="avatar initial" aria-hidden="true">{{ initial(p.musician.name) }}</span>
+    }
+
+    <div class="who">
+      <h1>{{ p.musician.name }}</h1>
+      <span class="instrument">{{ instrumentLabel(p.musician.instrument) }}</span>
+
+      <!-- Les chiffres : ils ne comptent que ce que j'ai le droit de voir. -->
+      <ul class="stats" aria-label="Chiffres du profil">
+        <li><b>{{ p.stats.friends }}</b> {{ word(p.stats.friends, 'ami', 'amis') }}</li>
+        <li><b>{{ p.stats.tracks }}</b> {{ word(p.stats.tracks, 'morceau', 'morceaux') }}</li>
+        <li><b>{{ p.stats.scores }}</b> {{ word(p.stats.scores, 'partition', 'partitions') }}</li>
+        <li><b>{{ p.stats.jams }}</b> {{ word(p.stats.jams, 'jam', 'jams') }}</li>
+      </ul>
+
+      @if (p.musician.bio) {
+        <p class="bio">{{ p.musician.bio }}</p>
+      } @else {
+        <p class="bio empty">Pas encore de bio.</p>
+      }
+
+      <!-- Le bon bouton selon notre relation. -->
+      <div class="actions">
+        @switch (p.relation) {
+          @case ('self') {
+            <a class="button secondary" routerLink="/profile">✏️ Modifier mon profil</a>
+          }
+          @case ('friends') {
+            <span class="pill friends">✓ Amis</span>
+            <a class="button" [routerLink]="['/messages', p.musician.id]">💬 Écrire</a>
+          }
+          @case ('outgoing') {
+            <span class="pill">Demande envoyée</span>
+            <button type="button" class="secondary" (click)="cancel()" [disabled]="busy()">Annuler</button>
+          }
+          @case ('incoming') {
+            <span class="pill hot">Vous a envoyé une demande</span>
+            <button type="button" (click)="accept()" [disabled]="busy()">Accepter</button>
+          }
+          @default {
+            <button type="button" (click)="add()" [disabled]="busy()">+ Ajouter</button>
+          }
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Ses fichiers ================= -->
+  <section class="files">
+    <h2>{{ p.relation === 'self' ? 'Mes fichiers publics' : 'Ses fichiers' }}</h2>
+    @if (p.relation !== 'self') {
+      <p class="hint">Seulement les fichiers publics, et ceux partagés avec vous.</p>
+    }
+    <ul>
+      @for (file of p.files; track file.id) {
+        <li>
+          <span class="icon" aria-hidden="true">{{ icon(file) }}</span>
+          <div>
+            <a [routerLink]="['/tracks', file.id]">{{ file.title }}</a>
+            <small>
+              @if (file.replyTo) { Réponse · }
+              @if (file.style) { {{ styleLabel(file.style) }} · }
+              {{ visibilityLabel(file, p.relation === 'self') }} · {{ ago(file.createdAt) }}
+            </small>
+          </div>
+        </li>
+      } @empty {
+        <li class="empty">Aucun fichier à afficher.</li>
+      }
+    </ul>
+  </section>
+}

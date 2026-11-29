@@ -35,7 +35,7 @@ try {
 
   if (!demoExists) {
     const demoUser = await User.create({
-      name: "Demo",
+      name: "Emili", // Jam Club : le compte de démonstration porte le prénom de l'autrice
       email: demoEmail,
       password: "Demo1234!",
     });

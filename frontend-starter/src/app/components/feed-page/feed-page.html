@@ -1,0 +1,90 @@
+<section>
+  <div class="hero">
+    <p class="eyebrow">LE FIL DU CLUB</p>
+    <h1>Activité</h1>
+    <p>Ce que vos amis ont publié, partagé avec vous, et leurs nouveaux amis.</p>
+    <!-- Dessin à l'encre (décoratif, voir public/illustrations). -->
+    <img class="hero-art" src="illustrations/chef-orchestre.svg" alt="" />
+  </div>
+
+  <div class="row toolbar">
+    <h2>Récemment</h2>
+    <button type="button" class="secondary" (click)="load()" [disabled]="loading()">Actualiser</button>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <ol class="timeline">
+    @for (item of feed().items; track item.id) {
+      <!-- La classe = le type d'activité (ex. « event track_shared ») pour le style. -->
+      <li [class]="'event ' + item.type">
+        <!-- La photo mène à la page profil du musicien. -->
+        <a class="avatar-wrap" [routerLink]="['/musiciens', item.actor.id]" [attr.aria-label]="'Profil de ' + item.actor.name">
+          @if (item.actor.avatarUrl) {
+            <img class="avatar" [src]="item.actor.avatarUrl" alt="" />
+          } @else {
+            <span class="avatar initial" aria-hidden="true">{{ item.actor.name.charAt(0).toUpperCase() }}</span>
+          }
+          <span class="icon" aria-hidden="true">{{ icon(item) }}</span>
+        </a>
+
+        <div class="body">
+          <p class="sentence">
+            @switch (item.type) {
+              @case ('track_published') {
+                <b>{{ isMe(item.actor.id) ? 'Vous' : item.actor.name }}</b>
+                {{ isMe(item.actor.id) ? 'avez' : 'a' }} publié
+                {{ item.track?.kind === 'pdf' ? 'la partition' : 'le morceau' }}
+                <a [routerLink]="['/tracks', item.track?.id]">{{ item.track?.title }}</a>
+              }
+              @case ('track_shared') {
+                <b>{{ item.actor.name }}</b> vous a partagé
+                <a [routerLink]="['/tracks', item.track?.id]">{{ item.track?.title }}</a>
+                <!-- L'espace est DANS la balise : Angular supprime les espaces seuls entre deux balises. -->
+                <span class="private"> 🔒 privé</span>
+              }
+              @case ('track_replied') {
+                <!-- Mission 7 : quelqu'un a joué par-dessus un morceau. -->
+                <b>{{ isMe(item.actor.id) ? 'Vous' : item.actor.name }}</b>
+                {{ isMe(item.actor.id) ? 'avez' : 'a' }} répondu
+                @if (isMe(item.target?.id)) { à votre morceau } @else { à {{ item.target?.name }} }
+                avec <a [routerLink]="['/tracks', item.track?.id]">{{ item.track?.title }}</a>
+              }
+              @case ('friend_added') {
+                @if (isMe(item.actor.id)) {
+                  <b>Vous</b> et <b>{{ item.target?.name }}</b> êtes maintenant amis
+                } @else if (isMe(item.target?.id)) {
+                  <b>{{ item.actor.name }}</b> a accepté votre demande : vous êtes amis
+                } @else {
+                  <b>{{ item.actor.name }}</b> et <b>{{ item.target?.name }}</b> sont maintenant amis
+                }
+              }
+            }
+          </p>
+          <p class="meta">
+            <time [attr.datetime]="item.createdAt" [title]="item.createdAt">{{ ago(item.createdAt) }}</time>
+            @if (item.track?.style; as style) {
+              · <span class="tag">{{ styleLabels[style] }}</span>
+            }
+          </p>
+        </div>
+      </li>
+    } @empty {
+      @if (!loading() && !error()) {
+        <li class="empty">
+          Rien de nouveau pour l’instant. Ajoutez des amis pour suivre leur activité !
+          <a routerLink="/friends">Trouver des musiciens</a>
+        </li>
+      }
+    }
+  </ol>
+
+  @if (loading()) {
+    <p role="status">Chargement…</p>
+  }
+  @if (feed().hasMore && !loading()) {
+    <button type="button" class="secondary more" (click)="more()">Voir plus</button>
+  }
+</section>

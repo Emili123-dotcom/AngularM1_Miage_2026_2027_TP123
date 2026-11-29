@@ -1,5 +1,15 @@
+<div class="auth">
+<!-- Panneau « affiche de concert » : purement décoratif, à côté du formulaire. -->
+<aside class="poster" aria-hidden="true">
+  <p class="eyebrow">ENTRÉE LIBRE</p>
+  <p class="headline">Tous les<br />instruments<br /><span>sont invités.</span></p>
+  <p class="tagline">Guitare, basse, batterie, piano, chant… Montez sur scène.</p>
+  <img class="poster-art" src="illustrations/jazz-trio.svg" alt="" />
+</aside>
+
 <section class="card">
-  <h1>Créer un compte</h1>
+  <p class="eyebrow">NOUVEAU MEMBRE</p>
+  <h1>Rejoindre le club</h1>
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <label>
@@ -43,5 +53,6 @@
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
-  <p><a routerLink="/login">Déjà inscrit ?</a></p>
+  <p class="switch">Déjà membre ? <a routerLink="/login">Se connecter</a></p>
 </section>
+</div>

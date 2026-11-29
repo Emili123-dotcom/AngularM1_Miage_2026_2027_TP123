@@ -1,0 +1,160 @@
+<section>
+  <div class="hero">
+    <p class="eyebrow">MON GROUPE</p>
+    <h1>Amis</h1>
+    <p>Retrouvez les musiciens avec qui vous jouez, acceptez leurs demandes et trouvez de nouveaux partenaires.</p>
+    <!-- Dessin à l'encre (décoratif, voir public/illustrations). -->
+    <img class="hero-art" src="illustrations/coeur-guitare.svg" alt="" />
+  </div>
+
+  <!-- ================= Onglets ================= -->
+  <div class="tabs" role="tablist" aria-label="Sections de la page Amis">
+    <button type="button" role="tab" class="tab" [class.on]="tab() === 'friends'"
+      [attr.aria-selected]="tab() === 'friends'" (click)="tab.set('friends')">
+      Mes amis <span class="count">{{ overview().friends.length }}</span>
+    </button>
+    <button type="button" role="tab" class="tab" [class.on]="tab() === 'requests'"
+      [attr.aria-selected]="tab() === 'requests'" (click)="tab.set('requests')">
+      Demandes
+      @if (overview().incoming.length) {
+        <span class="count hot" [attr.aria-label]="overview().incoming.length + ' demande(s) reçue(s)'">
+          {{ overview().incoming.length }}
+        </span>
+      }
+    </button>
+    <button type="button" role="tab" class="tab" [class.on]="tab() === 'find'"
+      [attr.aria-selected]="tab() === 'find'" (click)="tab.set('find')">
+      🔍 Trouver des musiciens
+    </button>
+  </div>
+
+  @if (loading()) {
+    <p role="status">Chargement…</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <!-- Petit modèle réutilisé : avatar + nom + instrument + bio d'un musicien. -->
+  <ng-template #identity let-m>
+    @if (m.avatarUrl) {
+      <img class="avatar" [src]="m.avatarUrl" alt="" />
+    } @else {
+      <span class="avatar initial" aria-hidden="true">{{ initial(m.name) }}</span>
+    }
+    <div class="who">
+      <!-- Le nom mène à la page profil du musicien. -->
+      <a class="name" [routerLink]="['/musiciens', m.id]"><b>{{ m.name }}</b></a>
+      <span class="instrument">{{ instrumentLabel(m.instrument) }}</span>
+      @if (m.bio) {
+        <small class="bio">{{ m.bio }}</small>
+      }
+    </div>
+  </ng-template>
+
+  @switch (tab()) {
+    @case ('friends') {
+      <!-- ================= Mes amis ================= -->
+      <ul class="people">
+        @for (entry of overview().friends; track entry.id) {
+          <li class="person">
+            <ng-container *ngTemplateOutlet="identity; context: { $implicit: entry.user }" />
+            <div class="actions">
+              @if (entry.since) {
+                <small>Amis depuis le {{ formatDate(entry.since).slice(0, 10) }}</small>
+              }
+              <!-- Mission 8 : écrire à cet ami. -->
+              <a class="write" [routerLink]="['/messages', entry.user.id]">💬 Écrire</a>
+              <button type="button" class="secondary" (click)="removeFriend(entry.user)"
+                [disabled]="busyId() === entry.user.id">Retirer</button>
+            </div>
+          </li>
+        } @empty {
+          @if (!loading()) {
+            <li class="empty">
+              Vous n’avez pas encore d’amis.
+              <button type="button" (click)="tab.set('find')">Trouver des musiciens</button>
+            </li>
+          }
+        }
+      </ul>
+    }
+
+    @case ('requests') {
+      <!-- ================= Demandes ================= -->
+      <h2>Reçues</h2>
+      <ul class="people">
+        @for (entry of overview().incoming; track entry.id) {
+          <li class="person incoming">
+            <ng-container *ngTemplateOutlet="identity; context: { $implicit: entry.user }" />
+            <div class="actions">
+              <button type="button" (click)="accept(entry)" [disabled]="busyId() === entry.id">Accepter</button>
+              <button type="button" class="secondary" (click)="decline(entry)" [disabled]="busyId() === entry.id">Refuser</button>
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">Aucune demande reçue.</li>
+        }
+      </ul>
+
+      <h2>Envoyées</h2>
+      <ul class="people">
+        @for (entry of overview().outgoing; track entry.id) {
+          <li class="person">
+            <ng-container *ngTemplateOutlet="identity; context: { $implicit: entry.user }" />
+            <div class="actions">
+              <small>En attente de réponse</small>
+              <button type="button" class="secondary" (click)="cancel(entry)" [disabled]="busyId() === entry.id">Annuler</button>
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">Aucune demande en attente.</li>
+        }
+      </ul>
+    }
+
+    @case ('find') {
+      <!-- ================= Trouver des musiciens ================= -->
+      <form class="find" [formGroup]="searchForm" (ngSubmit)="search()" role="search">
+        <input formControlName="q" type="search" placeholder="Nom d’un musicien (laisser vide pour voir tout le monde)"
+          aria-label="Nom du musicien" maxlength="50" />
+        <button type="submit" [disabled]="searching()">{{ searching() ? 'Recherche…' : 'Chercher' }}</button>
+      </form>
+      @if (searchError()) {
+        <p class="error" role="alert">{{ searchError() }}</p>
+      }
+
+      <ul class="people">
+        @for (musician of results(); track musician.id) {
+          <li class="person">
+            <ng-container *ngTemplateOutlet="identity; context: { $implicit: musician }" />
+            <div class="actions">
+              @switch (musician.relation) {
+                @case ('friends') {
+                  <span class="pill friends">✓ Amis</span>
+                }
+                @case ('outgoing') {
+                  <span class="pill">Demande envoyée</span>
+                  <button type="button" class="secondary" (click)="cancelFromSearch(musician)"
+                    [disabled]="busyId() === musician.friendshipId">Annuler</button>
+                }
+                @case ('incoming') {
+                  <span class="pill hot">Vous a envoyé une demande</span>
+                  <button type="button" (click)="acceptFromSearch(musician)"
+                    [disabled]="busyId() === musician.friendshipId">Accepter</button>
+                }
+                @default {
+                  <button type="button" (click)="add(musician)" [disabled]="busyId() === musician.id">+ Ajouter</button>
+                }
+              }
+            </div>
+          </li>
+        } @empty {
+          @if (searched() && !searching()) {
+            <li class="empty">Aucun musicien ne correspond à « {{ query.value }} ».</li>
+          }
+        }
+      </ul>
+    }
+  }
+</section>

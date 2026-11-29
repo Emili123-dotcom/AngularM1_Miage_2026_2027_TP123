@@ -1,1 +1,97 @@
-:host { display: block; max-width: 700px; margin: 0 auto; }
+:host { display: block; max-width: 720px; margin: 0 auto; }
+
+.row button { padding: 0.5rem 0.95rem; }
+
+/* Carte d'identité façon « pass backstage » : bandeau sombre, photo cerclée d'ambre. */
+.identity {
+  position: relative;
+  display: flex;
+  gap: 1.3rem;
+  align-items: center;
+  margin: 1rem 0 1.5rem;
+  padding: 1.4rem;
+  overflow: hidden;
+  color: var(--paper);
+  background: radial-gradient(circle at 90% 10%, #d4874a40, transparent 45%),
+    linear-gradient(135deg, var(--ink), var(--ink-2));
+  border-radius: var(--radius);
+}
+/* Mention « BACKSTAGE » discrète, comme sur un vrai pass. */
+.identity::after {
+  content: "BACKSTAGE PASS";
+  position: absolute;
+  top: 0.7rem;
+  right: 1rem;
+  color: var(--amber);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  opacity: 0.8;
+}
+.identity > div { display: grid; gap: 0.25rem; min-width: 0; }
+.name {
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.instrument {
+  width: fit-content;
+  padding: 0.15rem 0.6rem;
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--amber);
+  border-radius: 999px;
+}
+.identity small { color: #d8d0c2; overflow-wrap: anywhere; }
+.public-link { width: fit-content; color: var(--amber); font-weight: 700; }
+.public-link:hover { color: var(--paper); }
+.bio { margin: 0.4rem 0 0; color: #efe8dc; font-style: italic; white-space: pre-line; }
+
+.avatar {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border: 4px solid var(--amber);
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px #d4874a26;
+  object-fit: cover;
+}
+.avatar.placeholder {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* Le <label> joue le rôle de bouton ; l'<input type="file"> reste accessible mais invisible. */
+.file-button {
+  position: relative;
+  display: inline-block;
+  width: fit-content;
+  margin: 0.6rem 0 0;
+  padding: 0.45rem 0.95rem;
+  color: var(--paper);
+  font-size: 0.85rem;
+  border: 1.5px solid #ffffff66;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.file-button:hover { color: var(--ink); background: var(--paper); }
+.file-button:focus-within { outline: 3px solid var(--amber); outline-offset: 2px; }
+.file-button.disabled { opacity: 0.45; cursor: default; }
+.file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+textarea { resize: vertical; }
+.counter { justify-self: end; font-weight: 400; }
+
+@media (max-width: 520px) {
+  .identity { flex-direction: column; text-align: center; padding-top: 2rem; }
+  .identity > div { justify-items: center; }
+}

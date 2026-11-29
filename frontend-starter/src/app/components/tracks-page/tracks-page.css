@@ -1,12 +1,13 @@
 :host { display: block; }
 
-h2 small { font-weight: normal; color: #61756f; }
+h2 small { font-family: var(--font-body); font-size: 1rem; font-weight: 600; color: var(--muted); }
 
 .toolbar { display: flex; align-items: center; gap: 0.6rem; }
 label.inline { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
-select { padding: 0.5rem; border: 1px solid #b8cbc5; border-radius: 8px; }
+label.inline select { padding: 0.45rem 0.6rem; }
+.toolbar button { padding: 0.5rem 0.95rem; }
 
-/* Liste de cards : une colonne sur mobile, plusieurs sur grand écran. */
+/* Liste de cartes : une colonne sur mobile, plusieurs sur grand écran. */
 .tracks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -16,41 +17,162 @@ select { padding: 0.5rem; border: 1px solid #b8cbc5; border-radius: 8px; }
   list-style: none;
 }
 
+/* Chaque piste ressemble à une petite pochette : bande colorée à gauche. */
 .track-card {
+  position: relative;
   display: flex;
   justify-content: space-between;
   gap: 0.8rem;
-  padding: 1rem;
-  border: 1px solid #e1ebe7;
+  padding: 1rem 1rem 1rem 1.25rem;
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #f8fbfa;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
-.track-card.current { border-color: #1d755e; box-shadow: 0 0 0 2px #1d755e33; }
+.track-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: linear-gradient(var(--amber), var(--coral));
+}
+.track-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.track-card.current { border-color: var(--amber); box-shadow: 0 0 0 3px #d4874a40; }
+
+/* Une partition a une bande bleu nuit au lieu de la bande ambrée. */
+.track-card.pdf::before { background: linear-gradient(var(--ink-2), #6f6457); }
+
+/* Formulaire d'import : deux listes déroulantes côte à côte. */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.pair label { margin: 0.4rem 0; }
+textarea { resize: vertical; }
+.card form button[type="submit"] { margin-top: 0.6rem; }
+
+/* Mission 5 : onglets « Mes fichiers / Partagés avec moi » (soulignés, au-dessus du titre). */
+.scopes { display: flex; gap: 1.2rem; margin: -0.3rem 0 0.8rem; border-bottom: 1.5px solid var(--line); }
+.scope {
+  padding: 0.4rem 0.1rem 0.55rem;
+  color: var(--muted);
+  background: transparent;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+}
+.scope:hover:not(:disabled) { color: var(--text); background: transparent; }
+.scope.on, .scope.on:hover:not(:disabled) { color: var(--text); border-bottom-color: var(--amber); }
+.visi.shared { color: var(--ink); background: #d4874a40; }
+
+/* Filtres « Tout / Audio / Partitions » en pastilles. */
+.filters { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.4rem 0 0.2rem; }
+.chip {
+  padding: 0.35rem 0.85rem;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+}
+.chip:hover:not(:disabled) { background: #efe5d2; }
+/* Le filtre actif reste sombre même survolé (sinon texte clair sur fond clair). */
+.chip.on, .chip.on:hover:not(:disabled) { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.2rem 0; }
+.tag {
+  padding: 0.05rem 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #8a4b00;
+  background: #d4874a1f;
+  border-radius: 6px;
+}
+.track-info h3 a { color: var(--text); text-decoration: none; }
+.track-info h3 a:hover { color: #8a4b00; text-decoration: underline; }
+
+/* Bouton « ouvrir la partition », même forme ronde que le bouton lecture. */
+a.open {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  font-size: 1.1rem;
+  text-decoration: none;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+a.open:hover { border-color: var(--ink); }
 
 .track-info { min-width: 0; }
-.track-info h3 { margin: 0 0 0.3rem; font-size: 1rem; overflow-wrap: anywhere; }
-.meta { margin: 0.15rem 0; color: #61756f; font-size: 0.85rem; overflow-wrap: anywhere; }
+.track-info h3 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.meta { margin: 0.15rem 0; color: var(--muted); font-size: 0.85rem; overflow-wrap: anywhere; }
 .badge {
   display: inline-block;
-  padding: 0.05rem 0.4rem;
+  padding: 0.1rem 0.45rem;
   margin-right: 0.3rem;
+  color: var(--paper);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: var(--ink);
   border-radius: 6px;
-  background: #1d755e;
-  color: white;
-  font-size: 0.75rem;
 }
 
-.track-actions { display: flex; flex-direction: column; gap: 0.4rem; }
-.track-actions button { min-width: 2.6rem; }
-button.danger { background: #a33; }
+.track-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+/* Bouton lecture rond, comme sur une platine. */
+button.play {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  font-size: 1rem;
+}
+.track-actions button.danger { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
 
-/* Focus visible au clavier (accessibilité). */
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+.empty {
+  grid-column: 1 / -1;
+  padding: 2rem;
+  color: var(--muted);
+  text-align: center;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+}
 
-.empty { color: #61756f; }
-.now-playing { margin: 0.5rem 0; }
-.success { color: #1d755e; }
+.pager button { padding: 0.5rem 0.95rem; }
+.pager span { color: var(--muted); font-weight: 600; }
 
-/* Mission 6 : barre de progression de l'upload */
+/* Lecteur : une petite « console » sombre. */
+.player {
+  margin-top: 1rem;
+  padding: 1rem;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 12px;
+}
+.now-playing { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
+.now-playing b { color: var(--amber); }
+.player .eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.player .eq i {
+  width: 3px;
+  height: 100%;
+  background: var(--amber);
+  transform-origin: bottom;
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+.player .eq i:nth-child(2) { animation-duration: 0.6s; background: var(--coral); }
+.player .eq i:nth-child(3) { animation-duration: 1.2s; }
+@keyframes eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+/* Mission 6 (TP3) : barre de progression de l'upload. */
 .upload-progress { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.8rem; }
-.upload-progress progress { flex: 1; height: 0.8rem; accent-color: #1d755e; }
+.upload-progress progress { flex: 1; height: 0.8rem; accent-color: var(--amber); }

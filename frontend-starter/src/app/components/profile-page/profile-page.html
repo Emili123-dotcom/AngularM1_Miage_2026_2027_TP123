@@ -1,7 +1,7 @@
 <section class="card">
   <div class="row">
-    <h1>Mon profil</h1>
-    <button type="button" (click)="load()" [disabled]="loading()">Recharger</button>
+    <h1>Mon profil de musicien</h1>
+    <button type="button" class="secondary" (click)="load()" [disabled]="loading()">Recharger</button>
   </div>
 
   @if (loading()) {
@@ -9,14 +9,40 @@
   }
 
   @if (auth.currentUser(); as user) {
-    <p>
-      <b>{{ user.name }}</b><br />{{ user.email }}<br />
-      Membre depuis {{ user.createdAt.slice(0, 10) }}
-    </p>
+    <!-- Carte d'identité du musicien : photo (ou initiales), nom, instrument, bio. -->
+    <div class="identity">
+      @if (user.avatarUrl) {
+        <img class="avatar" [src]="user.avatarUrl" alt="Photo de profil de {{ user.name }}" />
+      } @else {
+        <div class="avatar placeholder" aria-hidden="true">{{ initials() }}</div>
+      }
+
+      <div>
+        <b class="name">{{ user.name }}</b>
+        <span class="instrument">{{ instrumentLabel(user.instrument) }}</span>
+        <small>{{ user.email }} · membre depuis {{ user.createdAt.slice(0, 10) }}</small>
+        @if (user.bio) {
+          <p class="bio">{{ user.bio }}</p>
+        }
+        <!-- Ma page profil telle que les autres musiciens la voient (chiffres + fichiers). -->
+        <a class="public-link" [routerLink]="['/musiciens', user.id]">👁️ Voir mon profil public</a>
+
+        <!-- Le vrai <input type="file"> est caché : le <label> sert de bouton. -->
+        <label class="file-button" [class.disabled]="uploadingAvatar()">
+          {{ uploadingAvatar() ? 'Envoi de la photo…' : 'Changer la photo' }}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            (change)="onAvatarSelected($event)"
+            [disabled]="uploadingAvatar()"
+          />
+        </label>
+      </div>
+    </div>
 
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <label>
-        Nouveau nom
+        Nom
         <input formControlName="name" autocomplete="name" />
       </label>
       @if (form.controls.name.touched && form.controls.name.invalid) {
@@ -25,7 +51,33 @@
           @else { Le nom doit contenir au moins 2 caractères. }
         </p>
       }
-      <button type="submit" [disabled]="saving() || form.pristine">
+
+      <label>
+        Instrument principal
+        <select formControlName="instrument">
+          <option value="">Non précisé</option>
+          @for (instrument of instruments; track instrument) {
+            <option [value]="instrument">{{ instrumentLabels[instrument] }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Bio
+        <textarea
+          formControlName="bio"
+          rows="3"
+          placeholder="Ex. : Batteuse depuis 3 ans, fan de funk."
+        ></textarea>
+        <small class="counter" [class.error]="form.controls.bio.invalid">
+          {{ form.controls.bio.value.length }} / {{ bioMaxLength }}
+        </small>
+      </label>
+      @if (form.controls.bio.invalid) {
+        <p class="error" role="alert">La bio est limitée à {{ bioMaxLength }} caractères.</p>
+      }
+
+      <button type="submit" [disabled]="saving() || form.pristine || form.invalid">
         {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
       </button>
     </form>

@@ -1,37 +1,285 @@
+/*
+ * ============================================================================
+ *  Jam Club — identité visuelle « Encre & partition »
+ * ============================================================================
+ *  Inspiration : les illustrations à l'encre noire sur papier (silhouettes de
+ *  musiciens, notes qui s'envolent, portées), avec une touche sépia.
+ *  - Encre (--ink)        : noir profond (texte fort, bandeaux sombres, boutons).
+ *  - Papier (--paper)     : crème, comme une vieille partition.
+ *  - Sépia (--amber)      : orange brûlé, la seule couleur vive (accents).
+ *  - Titres en « Playfair Display » (serif élégant, comme un programme de
+ *    concert), texte en « Figtree » (très lisible). Polices installées avec
+ *    npm (@fontsource) : aucune requête vers un site externe.
+ *  - Les décors (portée qui ondule + notes) sont des dessins SVG ORIGINAUX,
+ *    écrits à la main ci-dessous : aucune image externe.
+ *  Les noms de variables (--amber, --coral…) sont gardés pour ne pas toucher
+ *  à tous les composants : seule leur VALEUR a changé.
+ */
 @import "@angular/material/prebuilt-themes/azure-blue.css";
+@import "@fontsource/figtree/400.css";
+@import "@fontsource/figtree/600.css";
+@import "@fontsource/figtree/700.css";
+/* Ce paquet ajoute lui-même « .css » (voir son package.json) : pas d'extension ici. */
+@import "@fontsource/playfair-display/700";
+@import "@fontsource/playfair-display/700-italic";
 
 :root {
-  font-family: Inter, system-ui, sans-serif;
-  color: #17312a;
-  background: #f3f7f5;
+  --ink: #141414;          /* encre noire */
+  --ink-2: #2b2825;        /* encre délavée (dégradés) */
+  --amber: #d4874a;        /* sépia / orange brûlé : accents */
+  --amber-dark: #b96a2e;   /* sépia foncé (survol) */
+  --coral: #a8332a;        /* rouge tampon : pastilles de notification */
+  --paper: #f4efe6;        /* papier crème */
+  --card: #fdfaf4;         /* feuille claire (cartes) */
+  --text: #1c1a17;         /* texte principal */
+  --muted: #6e665c;        /* texte secondaire */
+  --line: #e2d9c8;         /* bordures, comme un trait de crayon */
+  --danger: #a8332a;
+  --success: #2e7d5b;
+  --radius: 14px;
+  --shadow: 0 10px 30px #14141412;
+
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: Figtree, system-ui, sans-serif;
+
+  /* Décor « portée qui ondule + notes », à l'encre (pour fonds clairs)… */
+  --staff-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 240' fill='none' stroke='%231c1a17' stroke-linecap='round'%3E%3Cg stroke-width='1.4' opacity='.75'%3E%3Cpath d='M0 170C150 110 270 215 410 150S630 85 720 135'/%3E%3Cpath d='M0 179C150 119 270 224 410 159S630 94 720 144'/%3E%3Cpath d='M0 188C150 128 270 233 410 168S630 103 720 153'/%3E%3Cpath d='M0 197C150 137 270 242 410 177S630 112 720 162'/%3E%3Cpath d='M0 206C150 146 270 251 410 186S630 121 720 171'/%3E%3C/g%3E%3Cg stroke-width='2.2'%3E%3Cpath d='M436.5 98V58'/%3E%3Cpath d='M496.5 72V32c10 7 15 15 7 28'/%3E%3Cpath d='M556.5 62V24M592.5 48V10'/%3E%3C/g%3E%3Cpath d='M556.5 24L592.5 10v7L556.5 31z' fill='%231c1a17' stroke='none'/%3E%3Cg fill='%231c1a17' stroke='none'%3E%3Cellipse cx='430' cy='100' rx='7.5' ry='5.5' transform='rotate(-22 430 100)'/%3E%3Cellipse cx='490' cy='74' rx='7.5' ry='5.5' transform='rotate(-22 490 74)'/%3E%3Cellipse cx='550' cy='64' rx='7.5' ry='5.5' transform='rotate(-22 550 64)'/%3E%3Cellipse cx='586' cy='50' rx='7.5' ry='5.5' transform='rotate(-22 586 50)'/%3E%3C/g%3E%3Cpath d='M656.5 94V54c10 7 15 15 7 28' stroke='%23d4874a' stroke-width='2.2'/%3E%3Cellipse cx='650' cy='96' rx='7.5' ry='5.5' transform='rotate(-22 650 96)' fill='%23d4874a' stroke='none'/%3E%3C/svg%3E");
+  /* …et la même à l'encre claire (pour fonds noirs). */
+  --staff-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 240' fill='none' stroke='%23efe8dc' stroke-linecap='round'%3E%3Cg stroke-width='1.4' opacity='.75'%3E%3Cpath d='M0 170C150 110 270 215 410 150S630 85 720 135'/%3E%3Cpath d='M0 179C150 119 270 224 410 159S630 94 720 144'/%3E%3Cpath d='M0 188C150 128 270 233 410 168S630 103 720 153'/%3E%3Cpath d='M0 197C150 137 270 242 410 177S630 112 720 162'/%3E%3Cpath d='M0 206C150 146 270 251 410 186S630 121 720 171'/%3E%3C/g%3E%3Cg stroke-width='2.2'%3E%3Cpath d='M436.5 98V58'/%3E%3Cpath d='M496.5 72V32c10 7 15 15 7 28'/%3E%3Cpath d='M556.5 62V24M592.5 48V10'/%3E%3C/g%3E%3Cpath d='M556.5 24L592.5 10v7L556.5 31z' fill='%23efe8dc' stroke='none'/%3E%3Cg fill='%23efe8dc' stroke='none'%3E%3Cellipse cx='430' cy='100' rx='7.5' ry='5.5' transform='rotate(-22 430 100)'/%3E%3Cellipse cx='490' cy='74' rx='7.5' ry='5.5' transform='rotate(-22 490 74)'/%3E%3Cellipse cx='550' cy='64' rx='7.5' ry='5.5' transform='rotate(-22 550 64)'/%3E%3Cellipse cx='586' cy='50' rx='7.5' ry='5.5' transform='rotate(-22 586 50)'/%3E%3C/g%3E%3Cpath d='M656.5 94V54c10 7 15 15 7 28' stroke='%23d4874a' stroke-width='2.2'/%3E%3Cellipse cx='650' cy='96' rx='7.5' ry='5.5' transform='rotate(-22 650 96)' fill='%23d4874a' stroke='none'/%3E%3C/svg%3E");
+
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--paper);
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 5vw; color: white; background: #123d32; }
-header small { opacity: 0.7; }
-nav { display: flex; gap: 1rem; }
-a { color: #1d755e; }
-header a { color: white; }
-main { max-width: 1050px; margin: 2rem auto; padding: 0 1rem; }
-.hero { margin-bottom: 1rem; padding: 2rem; color: white; background: linear-gradient(120deg, #123d32, #276c57); border-radius: 20px; }
-.eyebrow { letter-spacing: 0.15em; font-size: 0.75rem; }
-.grid { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
-.card { padding: 1.3rem; background: white; border-radius: 16px; box-shadow: 0 8px 25px #17312a14; }
+body { margin: 0; min-height: 100vh; background: var(--paper); }
+
+/* ---------- Typographie : serif élégant, comme un programme de concert ---------- */
+h1, h2, h3 {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.1;
+}
+h1 { font-size: clamp(2.1rem, 5vw, 3rem); }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.2rem; }
+a { color: #8a4b00; font-weight: 600; }
+small { color: var(--muted); }
+
+main { max-width: 1100px; margin: 2rem auto 4rem; padding: 0 1rem; }
+
+/* ---------- Bandeau en haut des pages : une feuille de partition ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  padding: 2.4rem 2rem;
+  color: var(--text);
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow: 6px 6px 0 var(--ink); /* ombre « imprimée », sans flou */
+}
+/* Décor : la portée qui ondule et ses notes, à droite du bandeau. */
+.hero::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -10px;
+  bottom: 0;
+  width: min(58%, 560px);
+  background: var(--staff-ink) right center / contain no-repeat;
+  opacity: 0.9;
+  /* La portée s'estompe vers la gauche : elle ne passe jamais derrière le texte. */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 15%, #000 60%);
+  mask-image: linear-gradient(to right, transparent 0, transparent 15%, #000 60%);
+  pointer-events: none;
+}
+/* Le texte passe au-dessus du décor. */
+.hero > * { position: relative; z-index: 1; }
+.hero h1 { color: var(--text); }
+.hero h1::after { content: " ♪"; color: var(--amber); font-style: italic; }
+.hero p { max-width: 460px; margin: 0.3rem 0 0; color: var(--muted); }
+/* Dessin à l'encre à droite du bandeau (chef d'orchestre, trio de jazz…).
+   Quand une page a son dessin, il remplace la portée décorative. */
+.hero > .hero-art {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 1.5rem;
+  width: auto;
+  height: calc(100% - 1.4rem);
+  max-height: 210px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.hero:has(.hero-art)::after { display: none; }
+.hero:has(.hero-art) p { max-width: min(460px, 52%); }
+.eyebrow {
+  margin: 0 0 0.4rem !important;
+  color: var(--amber-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  opacity: 1 !important;
+}
+
+/* ---------- Cartes ---------- */
+.grid { display: grid; grid-template-columns: 1fr 2fr; gap: 1.2rem; align-items: start; }
+.card {
+  padding: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* ---------- Formulaires ---------- */
 .card form, label { display: grid; gap: 0.4rem; }
-label { margin: 0.8rem 0; }
-input { padding: 0.75rem; border: 1px solid #b8cbc5; border-radius: 8px; }
-button { padding: 0.7rem 1rem; color: white; background: #1d755e; border: 0; border-radius: 8px; cursor: pointer; }
-button:disabled { opacity: 0.45; }
-.row, .track, .pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.track { padding: 0.8rem 0; border-bottom: 1px solid #e1ebe7; }
-.track small { display: block; color: #61756f; }
+label { margin: 0.8rem 0; font-weight: 600; font-size: 0.92rem; }
+input, select, textarea {
+  padding: 0.75rem 0.85rem;
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: white;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--amber);
+  box-shadow: 0 0 0 4px #d4874a33;
+}
+input[type="file"] { padding: 0.55rem; background: var(--paper); }
+
+/* ---------- Boutons ---------- */
+/* Bouton principal : un aplat d'encre noire ; au survol, il prend la couleur sépia. */
+button {
+  padding: 0.72rem 1.15rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--ink);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+button:hover:not(:disabled) { color: var(--ink); background: var(--amber); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.secondary { color: var(--ink); background: transparent; border: 1.5px solid var(--ink); }
+button.secondary:hover:not(:disabled) { color: white; background: var(--ink); }
+button.danger { color: white; background: var(--danger); }
+button.danger:hover:not(:disabled) { background: #9d2c20; }
+
+/* Focus visible au clavier (accessibilité) : un contour ambré bien visible. */
+button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* ---------- Utilitaires ---------- */
+.row, .track, .pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.track { padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+.track small { display: block; color: var(--muted); }
 .pager { margin: 1rem 0; }
 audio { width: 100%; }
-.error { color: #a33; }
+.error { margin: 0.3rem 0; color: var(--danger); font-weight: 600; }
+.success { color: var(--success); font-weight: 600; }
+[role="status"]:not(.upload-progress) { color: var(--success); font-weight: 600; }
 
-@media (max-width: 720px) {
-  header, .grid { display: block; }
-  nav { margin-top: 1rem; }
-  .grid .card { margin-bottom: 1rem; }
+/* ---------- Mission 3 : choix Privé / Public (deux « cartes » cliquables) ---------- */
+fieldset.visibility { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin: 0.8rem 0 0; padding: 0; border: 0; }
+fieldset.visibility legend { margin-bottom: 0.4rem; padding: 0; font-weight: 600; font-size: 0.92rem; }
+fieldset.visibility .option {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  background: white;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+fieldset.visibility .option:has(input:checked) { border-color: var(--amber); box-shadow: 0 0 0 3px #d4874a33; background: #fffaf0; }
+fieldset.visibility .option input { margin-top: 0.2rem; accent-color: var(--amber-dark); }
+fieldset.visibility .option span { display: grid; gap: 0.1rem; }
+fieldset.visibility .option small { font-weight: 400; }
+
+/* Badge de visibilité sur les cartes de fichiers. */
+.visi {
+  padding: 0.05rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: #ece6da;
+  border-radius: 6px;
+}
+.visi.public { color: #1d6b4c; background: #2e7d5b1f; }
+
+/* ---------- Pages Connexion / Inscription : affiche + formulaire ---------- */
+.auth { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.2rem; align-items: stretch; }
+.auth .card { display: flex; flex-direction: column; justify-content: center; }
+.auth .eyebrow { color: var(--amber-dark); }
+.auth form button[type="submit"] { margin-top: 0.6rem; }
+.switch { margin: 1.2rem 0 0; color: var(--muted); }
+
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 420px;
+  padding: 2rem;
+  overflow: hidden;
+  color: var(--text);
+  /* Une page de carnet : dessin à l'encre sur papier crème. */
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+.poster p { margin: 0; }
+.poster .headline {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 5vw, 3.4rem);
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+}
+.poster .headline span { color: var(--amber-dark); }
+.poster .tagline { max-width: 340px; margin-top: 1rem; color: var(--muted); }
+/* En haut de l'affiche : le grand dessin à l'encre. */
+.poster-art {
+  order: -1;
+  align-self: center;
+  width: 100%;
+  max-height: 280px;
+  margin: -0.5rem 0 auto;
+  object-fit: contain;
+}
+
+@media (max-width: 760px) {
+  .auth { grid-template-columns: 1fr; }
+  .poster { min-height: 0; padding: 1.5rem; }
+  .poster-art { max-height: 170px; margin: 0 0 1rem; }
+  .grid { grid-template-columns: 1fr; }
+  .hero { padding: 1.6rem 1.3rem; box-shadow: 4px 4px 0 var(--ink); }
+  /* Sur téléphone, la portée passe en filigrane derrière le texte. */
+  .hero::after { width: 100%; opacity: 0.18; -webkit-mask-image: none; mask-image: none; }
+  /* Le dessin passe en filigrane derrière le texte. */
+  .hero > .hero-art { right: 0.5rem; max-height: 150px; opacity: 0.2; }
+  .hero:has(.hero-art) p { max-width: none; }
+}
+
+/* Respecte le réglage « réduire les animations » du système. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

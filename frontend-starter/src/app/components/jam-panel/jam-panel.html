@@ -1,0 +1,100 @@
+<article class="card jam">
+  <div class="row">
+    <h2>🎚️ Jam : jouer ensemble</h2>
+    <small>{{ replies().length }} réponse{{ replies().length > 1 ? 's' : '' }}</small>
+  </div>
+  <p class="hint">
+    Cochez les parties à écouter, puis « Jouer ensemble » : toutes repartent du début en même temps,
+    comme un groupe qui joue.
+  </p>
+
+  @if (loading()) {
+    <p role="status">Chargement des réponses…</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <!-- ================= Les pistes du mix ================= -->
+  <ul class="tracks">
+    <li class="part root" [class.on]="selected().has(root)">
+      <label class="pick">
+        <input type="checkbox" [checked]="selected().has(root)" (change)="toggle(root)" />
+        <span><b>{{ rootTitle() }}</b><small>Morceau d’origine · {{ rootOwnerName() }}</small></span>
+      </label>
+      <audio #mix [attr.data-id]="root" [src]="rootUrl()" controls preload="auto"></audio>
+    </li>
+
+    @for (reply of replies(); track reply.id) {
+      <li class="part" [class.on]="selected().has(reply.id)">
+        <label class="pick">
+          <input type="checkbox" [checked]="selected().has(reply.id)" (change)="toggle(reply.id)" />
+          <span>
+            <a [routerLink]="['/tracks', reply.id]"><b>{{ reply.title }}</b></a>
+            <small>
+              {{ author(reply) }} · {{ ago(reply.createdAt) }}
+              @if (reply.visibility === 'private') { · 🔒 privée }
+            </small>
+          </span>
+        </label>
+        @if (urls()[reply.id]; as url) {
+          <audio #mix [attr.data-id]="reply.id" [src]="url" controls preload="auto"></audio>
+        } @else {
+          <small class="wait">Chargement…</small>
+        }
+      </li>
+    } @empty {
+      @if (!loading() && !error()) {
+        <li class="empty">Personne n’a encore répondu. Soyez le premier à jouer par-dessus ! 🎸</li>
+      }
+    }
+  </ul>
+
+  <div class="controls">
+    <button type="button" (click)="playTogether()" [disabled]="mixCount() === 0">
+      ▶ Jouer ensemble ({{ mixCount() }})
+    </button>
+    <button type="button" class="secondary" (click)="stopAll()" [disabled]="!playingTogether()">■ Stop</button>
+  </div>
+
+  <!-- ================= Répondre avec mon enregistrement ================= -->
+  <form class="reply" [formGroup]="form" (ngSubmit)="submit(fileInput)" novalidate>
+    <h3>💬 Répondre avec mon enregistrement</h3>
+    <p class="hint">Enregistrez-vous en jouant par-dessus ce morceau, puis envoyez votre partie (audio).</p>
+
+    <label>
+      Mon enregistrement (MP3, WAV, OGG ou M4A)
+      <input #fileInput type="file" accept="audio/*" (change)="choose($event)" [disabled]="uploading()" />
+    </label>
+    <label>
+      Titre de ma partie
+      <input formControlName="title" placeholder="Ex. : Ligne de basse funk" />
+    </label>
+
+    <fieldset class="visibility">
+      <legend>Qui peut écouter ma réponse ?</legend>
+      <label class="option">
+        <input type="radio" formControlName="visibility" value="private" />
+        <span><b>🔒 Privée</b><small>{{ mine() ? 'Moi seulement' : 'Moi et ' + rootOwnerName() }}</small></span>
+      </label>
+      <label class="option">
+        <input type="radio" formControlName="visibility" value="public" />
+        <span><b>🌍 Publique</b><small>Tout le monde</small></span>
+      </label>
+    </fieldset>
+
+    @if (uploadError()) {
+      <p class="error" role="alert">{{ uploadError() }}</p>
+    }
+    @if (uploading()) {
+      <div class="progress" role="status">
+        <progress max="100" [value]="progress()" aria-label="Progression de l'envoi"></progress>
+        <span>{{ progress() }} %</span>
+      </div>
+    }
+
+    <button type="submit" [disabled]="!file() || uploading() || !!uploadError() || form.invalid">
+      {{ uploading() ? 'Envoi…' : 'Envoyer ma réponse' }}
+    </button>
+  </form>
+</article>

@@ -1,24 +1,47 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Track } from '../../shared/models/track.model';
+import {
+  DESCRIPTION_MAX_LENGTH,
+  Style,
+  STYLE_LABELS,
+  STYLES,
+  TITLE_MAX_LENGTH,
+  Track,
+  TrackKind,
+  Visibility,
+  VISIBILITY_LABELS,
+} from '../../shared/models/track.model';
+import { Instrument, INSTRUMENT_LABELS, INSTRUMENTS } from '../../shared/models/user.model';
 import { TrackService } from '../../shared/services/track.service';
 import { httpErrorMessage } from '../../shared/utils/http-error-message';
+import { formatDate, formatSize, formatType } from '../../shared/utils/format';
 
-/** Mêmes règles que le backend (backend/src/app.js : `allowed` et MAX_FILE_SIZE). */
-const ALLOWED_TYPES = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/mp4', 'audio/x-m4a'];
+/**
+ * Mêmes règles que le backend (backend/src/app.js : `allowed` et MAX_FILE_SIZE).
+ * Jam Club — Mission 2 : le PDF (partitions, tablatures) est accepté en plus de l'audio.
+ */
+export const ALLOWED_TYPES = [
+  'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/mp4', 'audio/x-m4a',
+  'application/pdf',
+];
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 Mo
 
-/** Les 4 états possibles d'un upload (Mission 6). */
+/** Mission 5 : quelle bibliothèque afficher. */
+export type LibraryScope = 'mine' | 'shared';
+
+/** Les 4 états possibles d'un upload (TP3 — Mission 6). */
 export type UploadState = 'idle' | 'uploading' | 'success' | 'error';
 
 /**
- * Page « Backing tracks » : bibliothèque paginée, upload avec progression,
- * lecture authentifiée et suppression.
+ * Page « Mes pistes » : bibliothèque paginée et filtrable (audio / PDF),
+ * upload avec progression et informations (style, instrument, description),
+ * lecture authentifiée et suppression. Le titre d'un fichier mène à sa page détail.
  */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './tracks-page.html',
   styleUrl: './tracks-page.css',
 })
@@ -26,17 +49,49 @@ export class TracksPageComponent {
   private readonly service = inject(TrackService);
   private readonly snackBar = inject(MatSnackBar);
 
-  // ---------- Bibliothèque paginée (TP2) ----------
+  // Listes exposées au template (listes déroulantes et libellés).
+  readonly styles = STYLES;
+  readonly styleLabels = STYLE_LABELS;
+  readonly instruments = INSTRUMENTS;
+  readonly instrumentLabels = INSTRUMENT_LABELS;
+  readonly descriptionMaxLength = DESCRIPTION_MAX_LENGTH;
+  readonly visibilityLabels = VISIBILITY_LABELS;
+  readonly formatSize = formatSize;
+  readonly formatType = formatType;
+  readonly formatDate = formatDate;
+
+  // ---------- Bibliothèque paginée (TP2) + filtre par type (Mission 2) ----------
   readonly tracks = signal<Track[]>([]);
   readonly page = signal(1);
   readonly pages = signal(1);
   readonly total = signal(0);
   readonly limit = signal(5);
+  /** '' = tous les fichiers, 'audio' ou 'pdf'. */
+  readonly kindFilter = signal<TrackKind | ''>('');
+  /**
+   * Mission 5 : « mine » = mes fichiers (GET /api/tracks),
+   * « shared » = ceux que mes amis ont partagés avec moi (GET /api/shared).
+   * L'URL /tracks?vue=partages ouvre directement le second onglet.
+   */
+  readonly scope = signal<LibraryScope>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('vue') === 'partages' ? 'shared' : 'mine',
+  );
   readonly loading = signal(false);
   readonly error = signal('');
 
-  // ---------- Upload avec progression (TP3 — Mission 6) ----------
-  readonly title = new FormControl('', { nonNullable: true });
+  // ---------- Upload avec progression (TP3) + informations (Mission 2) ----------
+  /** '' dans une liste déroulante = « non précisé » (envoyé comme "" puis converti en null par le backend). */
+  readonly info = new FormGroup({
+    title: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(TITLE_MAX_LENGTH)] }),
+    style: new FormControl<Style | ''>('', { nonNullable: true }),
+    instrument: new FormControl<Instrument | ''>('', { nonNullable: true }),
+    description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(DESCRIPTION_MAX_LENGTH)],
+    }),
+    // Mission 3 : privé par défaut (reset() revient aussi à « private »).
+    visibility: new FormControl<Visibility>('private', { nonNullable: true }),
+  });
   readonly file = signal<File | null>(null);
   readonly uploadState = signal<UploadState>('idle');
   readonly progress = signal(0); // pourcentage de 0 à 100
@@ -60,15 +115,20 @@ export class TracksPageComponent {
   }
 
   // =====================================================================
-  // Pagination serveur
+  // Pagination serveur + filtre
   // =====================================================================
 
-  /** Charge UNE page depuis le serveur : GET /api/tracks?page=...&limit=... */
+  /** Charge UNE page depuis le serveur : GET /api/tracks?page=...&limit=...[&kind=...] */
   load(): void {
     this.loading.set(true);
     this.error.set('');
 
-    this.service.list(this.page(), this.limit()).subscribe({
+    const request =
+      this.scope() === 'shared'
+        ? this.service.sharedWithMe(this.page(), this.limit(), this.kindFilter())
+        : this.service.list(this.page(), this.limit(), this.kindFilter());
+
+    request.subscribe({
       next: (response) => {
         this.tracks.set(response.items);
         this.pages.set(response.pages);
@@ -100,8 +160,24 @@ export class TracksPageComponent {
     this.load();
   }
 
+  /** Mission 5 : onglet « Mes fichiers » / « Partagés avec moi ». On repart de la page 1. */
+  changeScope(scope: LibraryScope): void {
+    if (scope === this.scope()) return;
+    this.scope.set(scope);
+    this.page.set(1);
+    this.load();
+  }
+
+  /** Mission 2 : « Tous / Audio / Partitions ». On repart de la page 1. */
+  changeKind(kind: TrackKind | ''): void {
+    if (kind === this.kindFilter()) return;
+    this.kindFilter.set(kind);
+    this.page.set(1);
+    this.load();
+  }
+
   // =====================================================================
-  // Mission 6 — Upload avec progression
+  // Upload avec progression
   // =====================================================================
 
   choose(event: Event): void {
@@ -117,10 +193,10 @@ export class TracksPageComponent {
   /** Validation front (mêmes règles que le backend). Retourne '' si le fichier est valide. */
   private validate(file: File): string {
     if (!ALLOWED_TYPES.includes(file.type)) {
-      return `Format non accepté (${file.type || 'inconnu'}). Formats autorisés : MP3, WAV, OGG, M4A.`;
+      return `Format non accepté (${file.type || 'inconnu'}). Formats autorisés : MP3, WAV, OGG, M4A ou PDF.`;
     }
     if (file.size > MAX_FILE_SIZE) {
-      return `Fichier trop volumineux (${this.formatSize(file.size)}). Maximum : 25 Mo.`;
+      return `Fichier trop volumineux (${formatSize(file.size)}). Maximum : 25 Mo.`;
     }
     return '';
   }
@@ -140,51 +216,63 @@ export class TracksPageComponent {
       this.uploadError.set(problem);
       return;
     }
+    if (this.info.invalid) {
+      this.info.markAllAsTouched();
+      return;
+    }
 
     this.uploadState.set('uploading');
     this.progress.set(0);
     this.uploadError.set('');
     this.uploadSuccess.set('');
-    this.title.disable(); // contrôles désactivés pendant l'envoi
-    const title = this.title.value.trim() || file.name;
+    const { title, style, instrument, description, visibility } = this.info.getRawValue();
+    this.info.disable(); // contrôles désactivés pendant l'envoi
 
-    this.service.upload(file, title).subscribe({
-      next: (event) => {
-        if (event.type === HttpEventType.UploadProgress) {
-          // loaded = octets déjà envoyés, total = taille totale de la requête.
-          const total = event.total ?? file.size;
-          this.progress.set(Math.round((100 * event.loaded) / total));
-        } else if (event.type === HttpEventType.Response) {
-          const track = event.body;
-          this.progress.set(100);
-          this.uploadState.set('success');
-          this.uploadSuccess.set(`« ${track?.title ?? title} » a bien été ajouté.`);
-          this.title.enable();
-          this.title.setValue('');
-          this.file.set(null);
-          input.value = '';
-          this.page.set(1);
-          this.load();
-        }
-      },
-      error: (error: unknown) => {
-        console.error('[TracksPage] Envoi impossible', error);
-        this.uploadState.set('error');
-        this.title.enable();
-        this.uploadError.set(httpErrorMessage(error, 'Envoi impossible'));
-      },
-    });
+    this.service
+      .upload(file, {
+        title: title.trim() || file.name,
+        style: style || null,
+        instrument: instrument || null,
+        description: description.trim(),
+        visibility,
+      })
+      .subscribe({
+        next: (event) => {
+          if (event.type === HttpEventType.UploadProgress) {
+            // loaded = octets déjà envoyés, total = taille totale de la requête.
+            const total = event.total ?? file.size;
+            this.progress.set(Math.round((100 * event.loaded) / total));
+          } else if (event.type === HttpEventType.Response) {
+            const track = event.body;
+            this.progress.set(100);
+            this.uploadState.set('success');
+            this.uploadSuccess.set(`« ${track?.title ?? title} » a bien été ajouté.`);
+            this.info.enable();
+            this.info.reset();
+            this.file.set(null);
+            input.value = '';
+            this.page.set(1);
+            this.load();
+          }
+        },
+        error: (error: unknown) => {
+          console.error('[TracksPage] Envoi impossible', error);
+          this.uploadState.set('error');
+          this.info.enable();
+          this.uploadError.set(httpErrorMessage(error, 'Envoi impossible'));
+        },
+      });
   }
 
   // =====================================================================
-  // Lecture authentifiée (TP2)
+  // Lecture authentifiée (TP2) — fichiers audio uniquement
   // =====================================================================
 
   play(track: Track): void {
     this.loadingAudioId.set(track.id);
     this.audioError.set('');
 
-    this.service.audio(track.id).subscribe({
+    this.service.file(track.id).subscribe({
       next: (blob) => {
         this.revokeAudioUrl();
         this.audioUrl.set(URL.createObjectURL(blob));
@@ -212,7 +300,7 @@ export class TracksPageComponent {
   }
 
   // =====================================================================
-  // Mission 5 — Suppression
+  // Suppression (TP3 — Mission 5)
   // =====================================================================
 
   /**
@@ -257,31 +345,5 @@ export class TracksPageComponent {
       this.revokeAudioUrl();
       this.playing.set(null);
     }
-  }
-
-  // =====================================================================
-  // Affichage
-  // =====================================================================
-
-  formatSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} o`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace('.', ',')} Ko`;
-    return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} Mo`;
-  }
-
-  formatType(mimeType: string): string {
-    const names: Record<string, string> = {
-      'audio/mpeg': 'MP3',
-      'audio/wav': 'WAV',
-      'audio/x-wav': 'WAV',
-      'audio/ogg': 'OGG',
-      'audio/mp4': 'M4A',
-      'audio/x-m4a': 'M4A',
-    };
-    return names[mimeType] ?? mimeType;
-  }
-
-  formatDate(iso: string): string {
-    return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
   }
 }

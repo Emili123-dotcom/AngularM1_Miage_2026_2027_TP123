@@ -1,0 +1,115 @@
+:host { display: block; }
+
+.back { display: inline-block; margin-bottom: 0.8rem; text-decoration: none; }
+.back:hover { text-decoration: underline; }
+
+/* En-tête « feuille de partition » (style commun .hero). Une partition PDF a un fond un peu plus jauni. */
+.hero h1 { overflow-wrap: anywhere; }
+.hero h1::after { content: ""; } /* pas de note décorative après un titre de fichier */
+.hero.pdf { background: #f8f1e3; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0 0 !important; }
+.badge, .tag { padding: 0.15rem 0.55rem; font-size: 0.78rem; font-weight: 700; border-radius: 6px; }
+.badge { color: var(--paper); background: var(--ink); }
+.tag { color: var(--text); background: transparent; border: 1px solid var(--ink); }
+.description { margin-top: 0.8rem !important; font-family: var(--font-display); font-style: italic; color: var(--text) !important; white-space: pre-line; }
+.meta { margin-top: 0.6rem !important; font-size: 0.85rem; overflow-wrap: anywhere; }
+
+/* Fichier à gauche (plus large), informations à droite. */
+.layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 1.2rem; align-items: start; }
+
+.download {
+  padding: 0.45rem 0.95rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  text-decoration: none;
+  background: var(--amber);
+  border-radius: 999px;
+}
+.download:hover { background: var(--amber-dark); }
+
+.pdf-frame {
+  width: 100%;
+  height: 70vh;
+  min-height: 420px;
+  margin-top: 0.6rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+/* Lecteur : même « console » sombre que sur la page Mes pistes. */
+.player { margin-top: 0.6rem; padding: 1rem; color: var(--paper); background: var(--ink); border-radius: 12px; }
+.now-playing { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
+.now-playing b { color: var(--amber); }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.eq i {
+  width: 3px;
+  height: 100%;
+  background: var(--amber);
+  transform-origin: bottom;
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+.eq i:nth-child(2) { animation-duration: 0.6s; background: var(--coral); }
+.eq i:nth-child(3) { animation-duration: 1.2s; }
+@keyframes eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+textarea { resize: vertical; }
+.counter { justify-self: end; font-weight: 400; }
+form button[type="submit"] { margin-top: 0.4rem; }
+
+/* Mission 7 : « En réponse à … » sous le titre. */
+.reply-to { margin: 0.3rem 0 0 !important; }
+.reply-to a { color: var(--amber-dark); }
+
+/* Mission 3 : auteur du fichier, sous le titre. */
+.owner { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0 !important; }
+.owner img, .owner .mini-avatar {
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--amber);
+  border-radius: 50%;
+  object-fit: cover;
+}
+.owner .mini-avatar { display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; color: var(--paper); background: var(--ink); }
+.owner b { color: var(--amber-dark); }
+
+/* Colonne de gauche : lecteur + panneau Partage l'un sous l'autre. */
+.stack { display: grid; gap: 1.2rem; min-width: 0; }
+
+/* Mission 5 : badge « partagé » dans l'en-tête. */
+.tag.shared { color: var(--ink); background: var(--amber); border-color: var(--amber); }
+
+/* Mission 5 : panneau Partage. */
+.share .hint { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.92rem; }
+.share-list { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.share-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  background: white;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+}
+.share-list li.on { border-color: var(--amber); background: #fffaf0; }
+.share-list img, .share-list .mini-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.share-list .mini-avatar { display: grid; place-items: center; font-weight: 700; color: var(--paper); background: var(--ink-2); }
+.share-list .name { display: grid; font-weight: 600; }
+.share-list .name small { font-weight: 400; }
+.share-list li.on .name small { color: var(--success); font-weight: 700; }
+.share-list button { padding: 0.4rem 0.85rem; font-size: 0.85rem; }
+.share-list .empty { display: block; color: var(--muted); text-align: center; border-style: dashed; }
+
+.read-only p { margin: 0 0 0.6rem; }
+.read-only .hint { color: var(--muted); font-size: 0.9rem; }
+
+.danger-zone { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .pdf-frame { height: 60vh; min-height: 320px; }
+}

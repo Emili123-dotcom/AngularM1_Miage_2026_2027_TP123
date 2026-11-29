@@ -1,20 +1,69 @@
-<header>
-  <div>
-    <b>Guitar Practice Cloud</b>
-    <small>Le cloud qui manque à votre ampli</small>
-  </div>
+<header class="topbar">
+  <!-- Logo : deux croches liées, dessinées en SVG (dessin original), + le nom en serif italique. -->
+  <a class="brand" routerLink="/" aria-label="Jam Club, accueil">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M14 30V9l20-5v21" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+      <path d="M14 9l20-5v6l-20 5z" fill="currentColor" />
+      <ellipse cx="9.5" cy="30.5" rx="5.5" ry="4.2" transform="rotate(-22 9.5 30.5)" fill="currentColor" />
+      <ellipse cx="29.5" cy="25.5" rx="5.5" ry="4.2" transform="rotate(-22 29.5 25.5)" class="logo-accent" />
+    </svg>
+    <span class="brand-text">
+      <b>Jam Club</b>
+      <small>Partagez votre musique, jouez ensemble</small>
+    </span>
+  </a>
+
   <nav aria-label="Navigation principale">
     <!-- Le menu change automatiquement selon le Signal isAuthenticated. -->
     @if (auth.isAuthenticated()) {
-      <a routerLink="/tracks">Backing tracks</a>
-      <a routerLink="/profile">Profil</a>
-      @if (auth.currentUser(); as user) {
-        <span>{{ user.name }}</span>
-      }
-      <button type="button" (click)="logout()">Se déconnecter</button>
+      <a routerLink="/explore" routerLinkActive="active">Explorer</a>
+      <a routerLink="/feed" routerLinkActive="active">
+        Activité
+        <!-- Pastille = activités de mes amis arrivées depuis ma dernière visite. -->
+        @if (activity.unseenCount()) {
+          <span class="badge" [attr.aria-label]="activity.unseenCount() + ' nouvelle(s) activité(s)'">
+            {{ activity.unseenCount() >= unseenMax ? unseenMax + '+' : activity.unseenCount() }}
+          </span>
+        }
+      </a>
+      <!-- « exact » : la page d'un fichier (/tracks/:id), qui peut être celui d'un AUTRE
+           musicien, n'allume pas « Mes pistes ». Les paramètres (?vue=partages) sont ignorés. -->
+      <a routerLink="/tracks" routerLinkActive="active"
+        [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">Mes pistes</a>
+      <a routerLink="/messages" routerLinkActive="active">
+        Messages
+        <!-- Mission 8 : pastille = messages non lus. -->
+        @if (messages.unreadCount()) {
+          <span class="badge" [attr.aria-label]="messages.unreadCount() + ' message(s) non lu(s)'">
+            {{ messages.unreadCount() }}
+          </span>
+        }
+      </a>
+      <a routerLink="/friends" routerLinkActive="active">
+        Amis
+        <!-- Mission 4 : pastille = demandes d'ami reçues en attente. -->
+        @if (friends.incomingCount()) {
+          <span class="badge" [attr.aria-label]="friends.incomingCount() + ' demande(s) d’ami en attente'">
+            {{ friends.incomingCount() }}
+          </span>
+        }
+      </a>
+      <a routerLink="/profile" routerLinkActive="active" class="me">
+        @if (auth.currentUser(); as user) {
+          @if (user.avatarUrl) {
+            <img [src]="user.avatarUrl" alt="" />
+          } @else {
+            <span class="mini-avatar" aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
+          }
+          {{ user.name }}
+        } @else {
+          Profil
+        }
+      </a>
+      <button type="button" class="logout" (click)="logout()">Se déconnecter</button>
     } @else {
-      <a routerLink="/login">Connexion</a>
-      <a routerLink="/register">Inscription</a>
+      <a routerLink="/login" routerLinkActive="active">Connexion</a>
+      <a routerLink="/register" routerLinkActive="active" class="cta">Rejoindre le club</a>
     }
   </nav>
 </header>

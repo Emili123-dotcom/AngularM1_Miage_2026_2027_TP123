@@ -1,0 +1,258 @@
+@if (sharedWithMe()) {
+  <a class="back" routerLink="/tracks" [queryParams]="{ vue: 'partages' }">← Partagés avec moi</a>
+} @else if (track() && !isOwner()) {
+  <a class="back" routerLink="/explore">← Explorer</a>
+} @else {
+  <a class="back" routerLink="/tracks">← Mes pistes</a>
+}
+
+@if (loading()) {
+  <p role="status">Chargement…</p>
+}
+@if (error()) {
+  <section class="card">
+    <p class="error" role="alert">{{ error() }}</p>
+    <a routerLink="/tracks">Revenir à mes pistes</a>
+  </section>
+}
+
+@if (track(); as track) {
+  <!-- En-tête « pochette » : type, titre, style, instrument. -->
+  <header class="hero" [class.pdf]="track.kind === 'pdf'">
+    <p class="eyebrow">
+      {{ track.replyTo ? 'RÉPONSE' : (track.kind === 'pdf' ? 'PARTITION / TABLATURE' : 'PISTE AUDIO') }}
+    </p>
+    <h1>{{ track.title }}</h1>
+    <!-- Mission 7 : cette piste répond à un autre morceau. -->
+    @if (track.replyToTrack; as root) {
+      <p class="reply-to">↩ En réponse à <a [routerLink]="['/tracks', root.id]">{{ root.title }}</a></p>
+    }
+    @if (track.owner; as owner) {
+      <p class="owner">
+        @if (owner.avatarUrl) {
+          <img [src]="owner.avatarUrl" alt="" />
+        } @else {
+          <span class="mini-avatar" aria-hidden="true">{{ owner.name.charAt(0).toUpperCase() }}</span>
+        }
+        <!-- Le nom de l'auteur mène à sa page profil. -->
+        par <a [routerLink]="['/musiciens', owner.id]"><b>{{ isOwner() ? 'vous' : owner.name }}</b></a>
+      </p>
+    }
+    <p class="tags">
+      <span class="badge">{{ formatType(track.mimeType) }}</span>
+      <span class="tag">{{ visibilityLabels[track.visibility] }}</span>
+      @if (sharedWithMe()) {
+        <span class="tag shared">🔗 Partagé avec vous</span>
+      } @else if (isOwner() && track.sharedCount) {
+        <span class="tag shared">👥 Partagé avec {{ track.sharedCount }} ami{{ track.sharedCount > 1 ? 's' : '' }}</span>
+      }
+      @if (track.style) {
+        <span class="tag">{{ styleLabels[track.style] }}</span>
+      }
+      @if (track.instrument) {
+        <span class="tag">{{ instrumentLabels[track.instrument] }}</span>
+      }
+    </p>
+    @if (track.description) {
+      <p class="description">{{ track.description }}</p>
+    }
+    <p class="meta">
+      {{ track.originalName }} · {{ formatSize(track.size) }} · ajouté le {{ formatDate(track.createdAt) }}
+    </p>
+  </header>
+
+  <div class="layout">
+    <!-- Colonne de gauche : le fichier, puis (pour l'auteur) le panneau Partage. -->
+    <div class="stack">
+    <!-- ================= Le fichier : lecteur ou partition ================= -->
+    <article class="card viewer">
+      <div class="row">
+        <h2>{{ track.kind === 'pdf' ? 'Partition' : 'Écoute' }}</h2>
+        @if (fileUrl()) {
+          <a class="download" [href]="fileUrl()" [attr.download]="track.originalName">⬇ Télécharger</a>
+        }
+      </div>
+
+      @if (fileLoading()) {
+        <p role="status">Chargement du fichier…</p>
+      }
+      @if (fileError()) {
+        <p class="error" role="alert">{{ fileError() }}</p>
+        <button type="button" class="secondary" (click)="loadFile()">Réessayer</button>
+      }
+
+      @if (fileUrl()) {
+        @if (track.kind === 'audio') {
+          <div class="player">
+            <p class="now-playing">
+              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+              <b>{{ track.title }}</b>
+            </p>
+            <audio [src]="fileUrl()" controls></audio>
+          </div>
+        } @else if (pdfUrl(); as url) {
+          <iframe class="pdf-frame" [src]="url" [title]="'Partition : ' + track.title"></iframe>
+        }
+      }
+    </article>
+
+    <!-- ================= Mission 7 : réponses + « Jouer ensemble » ================= -->
+    <!-- Seulement pour un morceau AUDIO d'origine (pas pour une partition ni une réponse). -->
+    @if (track.kind === 'audio' && !track.replyTo && fileUrl()) {
+      <app-jam-panel
+        [trackId]="track.id"
+        [rootUrl]="fileUrl()"
+        [rootTitle]="track.title"
+        [rootOwnerName]="isOwner() ? 'vous' : (track.owner?.name ?? 'l’auteur')"
+        [mine]="isOwner()"
+      />
+    }
+
+    <!-- ================= Mission 5 : Partage avec des amis (auteur seulement) ================= -->
+    @if (isOwner()) {
+      <article class="card share">
+        <h2>👥 Partager avec mes amis</h2>
+        @if (track.visibility === 'public') {
+          <p class="hint">
+            Ce fichier est <b>public</b> : tout le monde peut déjà l’écouter. Le partage sera utile
+            si vous le repassez en privé.
+          </p>
+        } @else {
+          <p class="hint">Ce fichier est <b>privé</b> : seuls les amis cochés ci-dessous y ont accès.</p>
+        }
+
+        @if (sharesLoading()) {
+          <p role="status">Chargement…</p>
+        }
+        @if (sharesError()) {
+          <p class="error" role="alert">{{ sharesError() }}</p>
+        }
+
+        <ul class="share-list">
+          @for (friend of friends(); track friend.id) {
+            <li [class.on]="sharedIds().has(friend.id)">
+              @if (friend.avatarUrl) {
+                <img [src]="friend.avatarUrl" alt="" />
+              } @else {
+                <span class="mini-avatar" aria-hidden="true">{{ friend.name.charAt(0).toUpperCase() }}</span>
+              }
+              <span class="name">
+                {{ friend.name }}
+                <small>{{ sharedIds().has(friend.id) ? '✓ a accès' : 'pas d’accès' }}</small>
+              </span>
+              @if (sharedIds().has(friend.id)) {
+                <button type="button" class="secondary" (click)="toggleShare(friend)"
+                  [disabled]="sharingId() === friend.id" [attr.aria-label]="'Retirer l’accès à ' + friend.name">
+                  Retirer l’accès
+                </button>
+              } @else {
+                <button type="button" (click)="toggleShare(friend)" [disabled]="sharingId() === friend.id"
+                  [attr.aria-label]="'Partager avec ' + friend.name">
+                  Partager
+                </button>
+              }
+            </li>
+          } @empty {
+            @if (!sharesLoading() && !sharesError()) {
+              <li class="empty">
+                Vous n’avez pas encore d’amis à qui partager ce fichier.
+                <a routerLink="/friends">Trouver des musiciens</a>
+              </li>
+            }
+          }
+        </ul>
+      </article>
+    }
+    </div>
+
+    <!-- ================= Informations modifiables (auteur seulement) ================= -->
+    @if (isOwner()) {
+    <article class="card">
+      <h2>Informations</h2>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <label>
+          Titre
+          <input formControlName="title" />
+        </label>
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <p class="error" role="alert">
+            @if (form.controls.title.hasError('required')) { Le titre est obligatoire. }
+            @else { Le titre est limité à 100 caractères. }
+          </p>
+        }
+
+        <label>
+          Style
+          <select formControlName="style">
+            <option value="">Non précisé</option>
+            @for (style of styles; track style) {
+              <option [value]="style">{{ styleLabels[style] }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Instrument
+          <select formControlName="instrument">
+            <option value="">Non précisé</option>
+            @for (instrument of instruments; track instrument) {
+              <option [value]="instrument">{{ instrumentLabels[instrument] }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Description
+          <textarea formControlName="description" rows="3"
+            placeholder="Ex. : Groove funk à 95 BPM, en Mi mineur."></textarea>
+          <small class="counter">{{ form.controls.description.value.length }} / {{ descriptionMaxLength }}</small>
+        </label>
+        @if (form.controls.description.invalid) {
+          <p class="error" role="alert">La description est limitée à {{ descriptionMaxLength }} caractères.</p>
+        }
+
+        <!-- Mission 3 : rendre public ou privé. -->
+        <fieldset class="visibility">
+          <legend>Qui peut le voir ?</legend>
+          <label class="option">
+            <input type="radio" formControlName="visibility" value="private" />
+            <span><b>🔒 Privé</b><small>Moi seulement</small></span>
+          </label>
+          <label class="option">
+            <input type="radio" formControlName="visibility" value="public" />
+            <span><b>🌍 Public</b><small>Tout le monde</small></span>
+          </label>
+        </fieldset>
+
+        <button type="submit" [disabled]="saving() || form.pristine || form.invalid">
+          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </form>
+      @if (saveError()) {
+        <p class="error" role="alert">{{ saveError() }}</p>
+      }
+
+      <div class="danger-zone">
+        <button type="button" class="danger" (click)="remove()" [disabled]="deleting()">
+          {{ deleting() ? 'Suppression…' : 'Supprimer ce fichier' }}
+        </button>
+      </div>
+    </article>
+    } @else {
+      <!-- Fichier d'un autre musicien (public, ou partagé avec moi) : lecture seule. -->
+      <article class="card read-only">
+        <h2>À propos</h2>
+        <p>
+          @if (sharedWithMe()) {
+            <b>{{ track.owner?.name ?? 'Un ami' }}</b> a partagé ce fichier <b>privé</b> avec vous.
+            Lui seul peut décider d’arrêter ce partage.
+          } @else {
+            Ce fichier a été partagé publiquement par <b>{{ track.owner?.name ?? 'un musicien' }}</b>.
+          }
+          Vous pouvez l’écouter ou le télécharger pour jouer dessus.
+        </p>
+        <p class="hint">Seul son auteur peut le modifier ou le supprimer.</p>
+      </article>
+    }
+  </div>
+}

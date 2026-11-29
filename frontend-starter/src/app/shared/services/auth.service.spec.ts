@@ -36,4 +36,49 @@ describe('AuthService', () => {
     expect(service.currentUser()?.name).toBe('Demo');
     expect(localStorage.getItem('gpc_token')).toBe('faux-jwt');
   });
+
+  // ---------- Jam Club — Mission 1 : profil du musicien ----------
+
+  const musician = {
+    id: 'u1',
+    name: 'Emili',
+    email: 'emili@example.com',
+    instrument: 'drums' as const,
+    bio: 'Batteuse',
+    avatarUrl: null,
+    createdAt: '2026-11-20',
+  };
+
+  it('update() fait PUT /api/users/me avec les champs modifiés puis met à jour currentUser', () => {
+    service.update({ instrument: 'drums', bio: 'Batteuse' }).subscribe();
+
+    const req = http.expectOne('/api/users/me');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ instrument: 'drums', bio: 'Batteuse' });
+    req.flush(musician);
+
+    expect(service.currentUser()?.instrument).toBe('drums');
+    expect(service.currentUser()?.bio).toBe('Batteuse');
+  });
+
+  it('uploadAvatar() envoie un FormData avec le champ « avatar » puis met à jour currentUser', () => {
+    const file = new File(['png'], 'moi.png', { type: 'image/png' });
+    service.uploadAvatar(file).subscribe();
+
+    const req = http.expectOne('/api/users/me/avatar');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeInstanceOf(FormData);
+    expect((req.request.body as FormData).get('avatar')).toBe(file);
+    req.flush({ ...musician, avatarUrl: '/api/users/u1/avatar?v=1' });
+
+    expect(service.currentUser()?.avatarUrl).toBe('/api/users/u1/avatar?v=1');
+  });
+
+  it('register() n’envoie plus de rôle : seulement {name, email, password}', () => {
+    service.register('Emili', 'emili@example.com', '12345678').subscribe();
+
+    const req = http.expectOne('/api/auth/register');
+    expect(req.request.body).toEqual({ name: 'Emili', email: 'emili@example.com', password: '12345678' });
+    req.flush({ token: 'faux-jwt', user: musician });
+  });
 });

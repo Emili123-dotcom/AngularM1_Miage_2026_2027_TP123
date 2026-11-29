@@ -1,0 +1,154 @@
+<section>
+  <!-- ================= Bandeau + recherche ================= -->
+  <div class="hero">
+    <p class="eyebrow">LA SCÈNE JAM CLUB</p>
+    <h1>Explorer</h1>
+    <p>Trouvez des backing tracks, des partitions et des enregistrements partagés par les musiciens.</p>
+    <!-- Dessin à l'encre (décoratif, voir public/illustrations). -->
+    <img class="hero-art" src="illustrations/jazz-trio.svg" alt="" />
+
+    <form class="search" [formGroup]="criteria" (ngSubmit)="search()" role="search">
+      <input formControlName="q" type="search" placeholder="Rechercher : blues, Wonderwall, groove…"
+        aria-label="Texte recherché" maxlength="100" />
+      <select formControlName="kind" aria-label="Type de fichier">
+        <option value="">Type : tous</option>
+        <option value="audio">🎵 Audio</option>
+        <option value="pdf">📄 Partitions</option>
+      </select>
+      <select formControlName="style" aria-label="Style">
+        <option value="">Style : tous</option>
+        @for (style of styles; track style) {
+          <option [value]="style">{{ styleLabels[style] }}</option>
+        }
+      </select>
+      <select formControlName="instrument" aria-label="Instrument">
+        <option value="">Instrument : tous</option>
+        @for (instrument of instruments; track instrument) {
+          <option [value]="instrument">{{ instrumentLabels[instrument] }}</option>
+        }
+      </select>
+      <button type="submit" [disabled]="searching()">Rechercher</button>
+    </form>
+  </div>
+
+  <!-- ================= Nouveautés (fichiers publics récents) ================= -->
+  <section class="recent" aria-labelledby="recent-title">
+    <div class="row">
+      <h2 id="recent-title">🆕 Nouveautés</h2>
+      <small>Les derniers fichiers publics</small>
+    </div>
+    @if (recentLoading()) {
+      <p role="status">Chargement…</p>
+    }
+    @if (recentError()) {
+      <p class="error" role="alert">{{ recentError() }}</p>
+    }
+    <ul class="posters">
+      @for (track of recent(); track track.id) {
+        <li class="poster" [class.pdf]="track.kind === 'pdf'">
+          <span class="kind">{{ track.kind === 'pdf' ? '📄' : '🎵' }} {{ formatType(track.mimeType) }}</span>
+          <a class="poster-title" [routerLink]="['/tracks', track.id]">{{ track.title }}</a>
+          <span class="by">par {{ isMine(track) ? 'vous' : (track.owner?.name ?? 'un musicien') }}</span>
+          @if (track.style) {
+            <span class="style">{{ styleLabels[track.style] }}</span>
+          }
+        </li>
+      } @empty {
+        @if (!recentLoading() && !recentError()) {
+          <li class="empty">Aucun fichier public pour l’instant. Soyez le premier à partager !</li>
+        }
+      }
+    </ul>
+  </section>
+
+  <!-- ================= Résultats de recherche ================= -->
+  <article class="card">
+    <div class="row">
+      <h2>{{ filtered() ? 'Résultats' : 'Tout ce que vous pouvez écouter' }} <small>({{ total() }})</small></h2>
+      @if (filtered()) {
+        <button type="button" class="secondary" (click)="reset()">Effacer la recherche</button>
+      }
+    </div>
+
+    @if (searching()) {
+      <p role="status">Recherche…</p>
+    }
+    @if (searchError()) {
+      <p class="error" role="alert">{{ searchError() }}</p>
+    }
+
+    <ul class="results">
+      @for (track of results(); track track.id) {
+        <li class="result" [class.current]="playing()?.id === track.id">
+          @if (track.kind === 'audio') {
+            <button type="button" class="play" (click)="play(track)" [disabled]="loadingAudioId() === track.id"
+              [attr.aria-label]="'Lire ' + track.title">
+              {{ loadingAudioId() === track.id ? '…' : '▶' }}
+            </button>
+          } @else {
+            <a class="open" [routerLink]="['/tracks', track.id]" [attr.aria-label]="'Ouvrir la partition ' + track.title">📄</a>
+          }
+          <div class="info">
+            <a class="title" [routerLink]="['/tracks', track.id]">{{ track.title }}</a>
+            <p class="tags">
+              <span class="badge">{{ formatType(track.mimeType) }}</span>
+              @if (track.style) {
+                <span class="tag">{{ styleLabels[track.style] }}</span>
+              }
+              @if (track.instrument) {
+                <span class="tag">{{ instrumentLabels[track.instrument] }}</span>
+              }
+              @if (isMine(track)) {
+                <span class="visi" [class.public]="track.visibility === 'public'">
+                  {{ track.visibility === 'public' ? '🌍 Public' : '🔒 Privé' }}
+                </span>
+              }
+            </p>
+          </div>
+          <div class="author">
+            @if (track.owner?.avatarUrl; as avatarUrl) {
+              <img [src]="avatarUrl" alt="" />
+            } @else {
+              <span class="mini-avatar" aria-hidden="true">{{ (track.owner?.name ?? '?').charAt(0).toUpperCase() }}</span>
+            }
+            <span>
+              <!-- Le nom de l'auteur mène à sa page profil. -->
+              <a class="who" [routerLink]="['/musiciens', track.ownerId]">{{ isMine(track) ? 'Vous' : (track.owner?.name ?? 'Un musicien') }}</a>
+              <small>{{ formatDate(track.createdAt) }}</small>
+            </span>
+          </div>
+        </li>
+      } @empty {
+        @if (!searching() && !searchError()) {
+          <li class="empty">
+            {{ filtered() ? 'Aucun fichier ne correspond à votre recherche.' : 'Aucun fichier à écouter pour l’instant.' }}
+          </li>
+        }
+      }
+    </ul>
+
+    <nav class="pager" aria-label="Pagination des résultats">
+      <button type="button" class="secondary" (click)="go(page() - 1)" [disabled]="page() <= 1 || searching()">← Précédent</button>
+      <span>Page {{ page() }} / {{ pages() }}</span>
+      <button type="button" class="secondary" (click)="go(page() + 1)" [disabled]="page() >= pages() || searching()">Suivant →</button>
+    </nav>
+
+    @if (playing() || audioUrl()) {
+      <div class="player">
+        @if (playing(); as track) {
+          <p class="now-playing">
+            <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            En cours : <b>{{ track.title }}</b>
+            <span class="by">— {{ isMine(track) ? 'vous' : track.owner?.name }}</span>
+          </p>
+        }
+        @if (audioUrl()) {
+          <audio [src]="audioUrl()" controls autoplay></audio>
+        }
+      </div>
+    }
+    @if (audioError()) {
+      <p class="error" role="alert">{{ audioError() }}</p>
+    }
+  </article>
+</section>

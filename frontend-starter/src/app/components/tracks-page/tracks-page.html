@@ -1,28 +1,80 @@
 <section>
   <div class="hero">
-    <p class="eyebrow">MA BIBLIOTHÈQUE</p>
-    <h1>Backing tracks</h1>
-    <p>Importez, retrouvez et écoutez vos morceaux de travail.</p>
+    <p class="eyebrow">MA SALLE DE RÉPÈTE</p>
+    <h1>Mes pistes</h1>
+    <p>Backing tracks, enregistrements et partitions : importez-les, retrouvez-les, jouez avec.</p>
+    <!-- Dessin à l'encre (décoratif, voir public/illustrations). -->
+    <img class="hero-art" src="illustrations/cle-de-sol.svg" alt="" />
   </div>
 
   <div class="grid">
     <!-- ================= Upload ================= -->
     <article class="card">
       <h2>Importer</h2>
-      <label>
-        Titre
-        <input [formControl]="title" placeholder="Nom du fichier par défaut" />
-      </label>
-      <label>
-        Fichier audio (MP3, WAV, OGG, M4A — 25 Mo max)
-        <input #fileInput type="file" accept=".mp3,.wav,.ogg,.m4a,audio/*" (change)="choose($event)"
-          [disabled]="uploading()" />
-      </label>
-      <button type="button" (click)="upload(fileInput)" [disabled]="!file() || uploading() || !!uploadError()">
-        {{ uploading() ? 'Envoi en cours…' : 'Envoyer' }}
-      </button>
+      <form [formGroup]="info" (ngSubmit)="upload(fileInput)" novalidate>
+        <label>
+          Fichier (MP3, WAV, OGG, M4A ou PDF — 25 Mo max)
+          <input #fileInput type="file" accept=".mp3,.wav,.ogg,.m4a,.pdf,audio/*,application/pdf"
+            (change)="choose($event)" [disabled]="uploading()" />
+        </label>
 
-      <!-- Mission 6 : état de l'upload (idle / uploading / success / error) -->
+        <label>
+          Titre
+          <input formControlName="title" placeholder="Nom du fichier par défaut" />
+        </label>
+        @if (info.controls.title.invalid) {
+          <p class="error" role="alert">Le titre est limité à 100 caractères.</p>
+        }
+
+        <div class="pair">
+          <label>
+            Style
+            <select formControlName="style">
+              <option value="">Non précisé</option>
+              @for (style of styles; track style) {
+                <option [value]="style">{{ styleLabels[style] }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Instrument
+            <select formControlName="instrument">
+              <option value="">Non précisé</option>
+              @for (instrument of instruments; track instrument) {
+                <option [value]="instrument">{{ instrumentLabels[instrument] }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <label>
+          Description <small>(facultatif)</small>
+          <textarea formControlName="description" rows="2"
+            placeholder="Ex. : Groove funk à 95 BPM, en Mi mineur."></textarea>
+        </label>
+        @if (info.controls.description.invalid) {
+          <p class="error" role="alert">La description est limitée à {{ descriptionMaxLength }} caractères.</p>
+        }
+
+        <!-- Mission 3 : qui pourra voir ce fichier ? -->
+        <fieldset class="visibility">
+          <legend>Qui peut le voir ?</legend>
+          <label class="option">
+            <input type="radio" formControlName="visibility" value="private" />
+            <span><b>🔒 Privé</b><small>Moi seulement</small></span>
+          </label>
+          <label class="option">
+            <input type="radio" formControlName="visibility" value="public" />
+            <span><b>🌍 Public</b><small>Tout le monde peut le trouver</small></span>
+          </label>
+        </fieldset>
+
+        <button type="submit" [disabled]="!file() || uploading() || !!uploadError() || info.invalid">
+          {{ uploading() ? 'Envoi en cours…' : 'Envoyer' }}
+        </button>
+      </form>
+
+      <!-- TP3 — Mission 6 : état de l'upload (idle / uploading / success / error) -->
       @switch (uploadState()) {
         @case ('uploading') {
           <div class="upload-progress" role="status">
@@ -45,8 +97,16 @@
 
     <!-- ================= Bibliothèque ================= -->
     <article class="card">
+      <!-- Mission 5 : mes fichiers / fichiers que mes amis m'ont partagés. -->
+      <div class="scopes" role="tablist" aria-label="Bibliothèque">
+        <button type="button" role="tab" class="scope" [class.on]="scope() === 'mine'"
+          [attr.aria-selected]="scope() === 'mine'" (click)="changeScope('mine')">Mes fichiers</button>
+        <button type="button" role="tab" class="scope" [class.on]="scope() === 'shared'"
+          [attr.aria-selected]="scope() === 'shared'" (click)="changeScope('shared')">🔗 Partagés avec moi</button>
+      </div>
+
       <div class="row">
-        <h2>Mes pistes <small>({{ total() }})</small></h2>
+        <h2>{{ scope() === 'shared' ? 'Partagés avec moi' : 'Ma bibliothèque' }} <small>({{ total() }})</small></h2>
         <div class="toolbar">
           <label class="inline">
             Par page
@@ -56,8 +116,18 @@
               <option value="10">10</option>
             </select>
           </label>
-          <button type="button" (click)="load()" [disabled]="loading()">Actualiser</button>
+          <button type="button" class="secondary" (click)="load()" [disabled]="loading()">Actualiser</button>
         </div>
+      </div>
+
+      <!-- Mission 2 : filtre par type de fichier (nouvelle requête au serveur). -->
+      <div class="filters" role="group" aria-label="Filtrer par type de fichier">
+        <button type="button" class="chip" [class.on]="kindFilter() === ''" [attr.aria-pressed]="kindFilter() === ''"
+          (click)="changeKind('')">Tout</button>
+        <button type="button" class="chip" [class.on]="kindFilter() === 'audio'"
+          [attr.aria-pressed]="kindFilter() === 'audio'" (click)="changeKind('audio')">🎵 Audio</button>
+        <button type="button" class="chip" [class.on]="kindFilter() === 'pdf'"
+          [attr.aria-pressed]="kindFilter() === 'pdf'" (click)="changeKind('pdf')">📄 Partitions</button>
       </div>
 
       @if (loading()) {
@@ -69,46 +139,83 @@
 
       <ul class="tracks">
         @for (track of tracks(); track track.id) {
-          <li class="track-card" [class.current]="playing()?.id === track.id">
+          <li class="track-card" [class.current]="playing()?.id === track.id" [class.pdf]="track.kind === 'pdf'">
             <div class="track-info">
-              <h3>{{ track.title }}</h3>
-              <p class="meta">{{ track.originalName }}</p>
-              <p class="meta">
+              <h3><a [routerLink]="['/tracks', track.id]">{{ track.title }}</a></h3>
+              <p class="tags">
                 <span class="badge">{{ formatType(track.mimeType) }}</span>
-                {{ formatSize(track.size) }} · ajouté le {{ formatDate(track.createdAt) }}
+                @if (scope() === 'shared') {
+                  <span class="visi shared">🔗 par {{ track.owner?.name ?? 'un ami' }}</span>
+                } @else {
+                  <span class="visi" [class.public]="track.visibility === 'public'">{{ visibilityLabels[track.visibility] }}</span>
+                  @if (track.sharedCount) {
+                    <span class="visi shared">👥 {{ track.sharedCount }}</span>
+                  }
+                }
+                @if (track.style) {
+                  <span class="tag">{{ styleLabels[track.style] }}</span>
+                }
+                @if (track.instrument) {
+                  <span class="tag">{{ instrumentLabels[track.instrument] }}</span>
+                }
               </p>
+              <p class="meta">{{ formatSize(track.size) }} · ajouté le {{ formatDate(track.createdAt) }}</p>
             </div>
             <div class="track-actions">
-              <button type="button" (click)="play(track)" [disabled]="loadingAudioId() === track.id"
-                [attr.aria-label]="'Lire ' + track.title">
-                {{ loadingAudioId() === track.id ? '…' : '▶' }}
-              </button>
-              <button type="button" class="danger" (click)="remove(track)"
-                [disabled]="deletingId() === track.id"
-                [attr.aria-label]="'Supprimer ' + track.title">
-                {{ deletingId() === track.id ? '…' : '🗑 Supprimer' }}
-              </button>
+              @if (track.kind === 'audio') {
+                <button type="button" class="play" (click)="play(track)" [disabled]="loadingAudioId() === track.id"
+                  [attr.aria-label]="'Lire ' + track.title">
+                  {{ loadingAudioId() === track.id ? '…' : '▶' }}
+                </button>
+              } @else {
+                <a class="open" [routerLink]="['/tracks', track.id]" [attr.aria-label]="'Ouvrir la partition ' + track.title">📄</a>
+              }
+              <!-- On ne peut supprimer que SES fichiers, pas ceux qu'un ami nous a partagés. -->
+              @if (scope() === 'mine') {
+                <button type="button" class="danger" (click)="remove(track)"
+                  [disabled]="deletingId() === track.id"
+                  [attr.aria-label]="'Supprimer ' + track.title">
+                  {{ deletingId() === track.id ? '…' : 'Supprimer' }}
+                </button>
+              }
             </div>
           </li>
         } @empty {
           @if (!loading()) {
-            <li class="empty">Aucune piste pour l’instant. Importez votre premier morceau !</li>
+            <li class="empty">
+              @if (scope() === 'shared') {
+                Aucun ami ne vous a encore partagé de fichier privé.
+              } @else {
+              @switch (kindFilter()) {
+                @case ('pdf') { Aucune partition pour l’instant. Importez un PDF ! }
+                @case ('audio') { Aucun fichier audio pour l’instant. }
+                @default { Aucune piste pour l’instant. Importez votre premier morceau ! }
+              }
+              }
+            </li>
           }
         }
       </ul>
 
       <nav class="pager" aria-label="Pagination">
-        <button type="button" (click)="go(page() - 1)" [disabled]="page() <= 1 || loading()">Précédent</button>
+        <button type="button" class="secondary" (click)="go(page() - 1)" [disabled]="page() <= 1 || loading()">← Précédent</button>
         <span>Page {{ page() }} / {{ pages() }}</span>
-        <button type="button" (click)="go(page() + 1)" [disabled]="page() >= pages() || loading()">Suivant</button>
+        <button type="button" class="secondary" (click)="go(page() + 1)" [disabled]="page() >= pages() || loading()">Suivant →</button>
       </nav>
 
       <!-- ================= Lecteur ================= -->
-      @if (playing(); as track) {
-        <p class="now-playing">En cours : <b>{{ track.title }}</b></p>
-      }
-      @if (audioUrl()) {
-        <audio [src]="audioUrl()" controls autoplay (error)="onAudioError()"></audio>
+      @if (playing() || audioUrl()) {
+        <div class="player">
+          @if (playing(); as track) {
+            <p class="now-playing">
+              <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+              En cours : <b>{{ track.title }}</b>
+            </p>
+          }
+          @if (audioUrl()) {
+            <audio [src]="audioUrl()" controls autoplay (error)="onAudioError()"></audio>
+          }
+        </div>
       }
       @if (audioError()) {
         <p class="error" role="alert">{{ audioError() }}</p>

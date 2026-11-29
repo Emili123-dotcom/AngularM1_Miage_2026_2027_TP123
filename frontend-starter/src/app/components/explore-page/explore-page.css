@@ -1,0 +1,161 @@
+:host { display: block; }
+
+/* ---------- Barre de recherche dans le bandeau ---------- */
+.search {
+  position: relative;
+  z-index: 1; /* au-dessus du décor (portée et notes) du bandeau */
+  display: grid;
+  /* minmax(0, …) : une colonne peut devenir plus étroite que le texte de son
+     menu. Sans cela, sur téléphone, les menus débordaient du bandeau. */
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.5rem;
+  margin-top: 1.3rem;
+}
+.search input, .search select { min-width: 0; width: 100%; border-color: var(--ink); }
+.search button { white-space: nowrap; }
+/* Ici, le dessin reste en haut à droite, au-dessus de la recherche. */
+.hero > .hero-art { top: 0.9rem; height: 150px; transform: none; }
+
+/* ---------- Nouveautés : petites « affiches » ---------- */
+.recent { margin-bottom: 1.5rem; }
+.recent .row { justify-content: flex-start; align-items: baseline; }
+.posters {
+  display: grid;
+  /* 150px : les 6 nouveautés tiennent sur une seule ligne en grand écran. */
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.8rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.poster {
+  position: relative;
+  /* Colonne : l'étiquette « MP3 » en haut, le titre et l'auteur en bas.
+     L'étiquette fait partie du contenu (pas posée par-dessus) : un titre long
+     agrandit l'affiche au lieu de passer sous l'étiquette. */
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 150px;
+  padding: 1rem;
+  overflow: hidden;
+  color: var(--paper);
+  /* Carte d'encre noire, avec la portée et ses notes en filigrane. */
+  background: var(--staff-light) 40% 20% / 190% auto no-repeat, var(--ink);
+  background-blend-mode: soft-light, normal;
+  border-radius: var(--radius);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+/* Une partition : encre « sépia délavé », pour la distinguer de l'audio. */
+.poster.pdf { background-color: var(--ink-2); }
+.poster:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+/* margin-bottom: auto pousse le reste (titre, auteur, style) vers le bas de l'affiche. */
+.poster .kind { margin-bottom: auto; padding-bottom: 0.4rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--amber); }
+.poster-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.1;
+  color: white;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  /* Au-delà de 3 lignes, le titre se termine par « … » (le titre complet est sur la page du fichier). */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* Toute l'affiche est cliquable grâce au lien qui « s'étend » dessus. */
+.poster-title::after { content: ""; position: absolute; inset: 0; }
+.poster-title:focus-visible { outline: none; }
+.poster:has(.poster-title:focus-visible) { outline: 3px solid var(--amber); outline-offset: 2px; }
+.poster .by { font-size: 0.8rem; color: #e2dacb; }
+.poster .style {
+  width: fit-content;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--amber);
+  border-radius: 6px;
+}
+
+/* ---------- Résultats ---------- */
+.results { display: grid; gap: 0.5rem; margin: 1rem 0; padding: 0; list-style: none; }
+.result {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.7rem 0.9rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.result.current { border-color: var(--amber); box-shadow: 0 0 0 3px #d4874a40; }
+.info { min-width: 0; }
+.title { color: var(--text); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.title:hover { color: #8a4b00; text-decoration: underline; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0 0; }
+.badge {
+  padding: 0.1rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 6px;
+}
+.tag { padding: 0.05rem 0.45rem; font-size: 0.75rem; font-weight: 600; color: #8a4b00; background: #d4874a1f; border-radius: 6px; }
+
+button.play, a.open {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border-radius: 50%;
+}
+a.open { font-size: 1.1rem; text-decoration: none; background: var(--paper); border: 1.5px solid var(--line); }
+a.open:hover { border-color: var(--ink); }
+
+.author { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; text-align: right; }
+.author span { display: grid; }
+.author small { font-weight: 400; }
+.author .who { color: var(--ink); text-decoration: none; }
+.author .who:hover { text-decoration: underline; }
+.author img, .author .mini-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+.author .mini-avatar { display: grid; place-items: center; font-weight: 700; color: var(--paper); background: var(--ink-2); }
+
+.empty { padding: 1.5rem; color: var(--muted); text-align: center; border: 2px dashed var(--line); border-radius: 12px; list-style: none; }
+.recent .empty { grid-column: 1 / -1; }
+
+.pager button { padding: 0.5rem 0.95rem; }
+.pager span { color: var(--muted); font-weight: 600; }
+
+/* Lecteur : même « console » sombre que sur Mes pistes. */
+.player { margin-top: 1rem; padding: 1rem; color: var(--paper); background: var(--ink); border-radius: 12px; }
+.now-playing { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; }
+.now-playing b { color: var(--amber); }
+.now-playing .by { color: #d8d0c2; }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.eq i { width: 3px; height: 100%; background: var(--amber); transform-origin: bottom; animation: eq 0.9s ease-in-out infinite alternate; }
+.eq i:nth-child(2) { animation-duration: 0.6s; background: var(--coral); }
+.eq i:nth-child(3) { animation-duration: 1.2s; }
+@keyframes eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+@media (max-width: 860px) {
+  .search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search input { grid-column: 1 / -1; }
+  /* 3 menus sur 2 colonnes : le dernier (Instrument) prend toute la ligne, sans être coupé. */
+  .search select:last-of-type { grid-column: 1 / -1; }
+  .search button { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .result { grid-template-columns: auto 1fr; }
+  .author { grid-column: 1 / -1; justify-content: flex-end; }
+}

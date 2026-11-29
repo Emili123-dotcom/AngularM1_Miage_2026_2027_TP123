@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { AuthResponse } from '../models/auth-response.model';
-import { User } from '../models/user.model';
+import { ProfileChanges, User } from '../models/user.model';
 
 /** Clé du token dans le localStorage du navigateur (survit au F5). */
 const TOKEN_KEY = 'gpc_token';
@@ -48,10 +48,19 @@ export class AuthService {
       .pipe(tap((user) => this.currentUser.set(user)));
   }
 
-  /** PUT /api/users/me { name } — route protégée. */
-  update(name: string): Observable<User> {
+  /** PUT /api/users/me { name?, bio?, instrument? } — route protégée. */
+  update(changes: ProfileChanges): Observable<User> {
     return this.http
-      .put<User>('/api/users/me', { name })
+      .put<User>('/api/users/me', changes)
+      .pipe(tap((user) => this.currentUser.set(user)));
+  }
+
+  /** POST /api/users/me/avatar (multipart, champ « avatar ») — route protégée. */
+  uploadAvatar(file: File): Observable<User> {
+    const body = new FormData();
+    body.append('avatar', file);
+    return this.http
+      .post<User>('/api/users/me/avatar', body)
       .pipe(tap((user) => this.currentUser.set(user)));
   }
 

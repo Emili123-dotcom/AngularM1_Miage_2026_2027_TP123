@@ -1,0 +1,101 @@
+:host { display: block; max-width: 860px; margin: 0 auto; }
+
+/* ---------- Onglets en pastilles ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.2rem; }
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text);
+  background: var(--card);
+  border: 1.5px solid var(--line);
+}
+.tab:hover:not(:disabled) { background: #efe5d2; }
+.tab.on, .tab.on:hover:not(:disabled) { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.count {
+  min-width: 1.4rem;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--ink);
+  background: #ece6da;
+  border-radius: 999px;
+}
+.tab.on .count { background: var(--amber); }
+.count.hot, .pill.hot { color: white; background: var(--coral); }
+
+h2 { margin-top: 1.2rem; font-size: 1.3rem; }
+
+/* ---------- Recherche ---------- */
+.find { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; margin-bottom: 1rem; }
+
+/* ---------- Cartes de musiciens ---------- */
+.people { display: grid; gap: 0.6rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.person {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.person.incoming { border-left: 5px solid var(--coral); }
+
+.avatar { width: 52px; height: 52px; border: 3px solid var(--amber); border-radius: 50%; object-fit: cover; }
+.avatar.initial {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--paper);
+  background: var(--ink-2);
+}
+.who { display: grid; gap: 0.1rem; min-width: 0; }
+.who b { font-size: 1.05rem; }
+.who .name { width: fit-content; color: var(--ink); text-decoration: none; }
+.who .name:hover { text-decoration: underline; }
+.instrument { font-size: 0.85rem; font-weight: 600; color: #8a4b00; }
+.bio { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
+.actions button { padding: 0.45rem 0.9rem; }
+/* Mission 8 : lien « Écrire » en forme de bouton. */
+.write {
+  padding: 0.45rem 0.9rem;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--amber);
+  border-radius: 999px;
+}
+.write:hover { background: var(--amber-dark); }
+.pill {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: #ece6da;
+  border-radius: 999px;
+}
+.pill.friends { color: #1d6b4c; background: #2e7d5b1f; }
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 1.5rem;
+  color: var(--muted);
+  text-align: center;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+  .person { grid-template-columns: auto 1fr; }
+  .actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .bio { white-space: normal; }
+}

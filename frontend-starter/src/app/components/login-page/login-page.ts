@@ -50,7 +50,7 @@ export class LoginPageComponent {
       next: () => {
         console.debug('[LoginPage] Connexion réussie');
         this.submitting.set(false);
-        void this.router.navigateByUrl('/tracks');
+        void this.router.navigateByUrl('/explore'); // Mission 3 : l'accueil est la page Explorer
       },
       error: (error: unknown) => {
         console.error('[LoginPage] Échec de connexion', error);

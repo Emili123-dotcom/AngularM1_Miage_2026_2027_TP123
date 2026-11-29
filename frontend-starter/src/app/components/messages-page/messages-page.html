@@ -1,0 +1,113 @@
+<section class="messenger" [class.has-chat]="!!activeId()">
+  <!-- ================= Colonne de gauche : mes discussions ================= -->
+  <aside class="inbox card" aria-label="Mes discussions">
+    <h1>Messages</h1>
+
+    @if (newContacts().length) {
+      <label class="new">
+        Nouvelle discussion
+        <select (change)="startWith($event)">
+          <option value="">Choisir un ami…</option>
+          @for (friend of newContacts(); track friend.id) {
+            <option [value]="friend.id">{{ friend.name }}</option>
+          }
+        </select>
+      </label>
+    }
+
+    @if (listError()) {
+      <p class="error" role="alert">{{ listError() }}</p>
+    }
+
+    <ul class="threads">
+      @for (conversation of conversations(); track conversation.id) {
+        <li>
+          <a [routerLink]="['/messages', conversation.other.id]" [class.on]="conversation.other.id === activeId()"
+            [class.unread]="conversation.unread > 0">
+            @if (conversation.other.avatarUrl) {
+              <img class="avatar" [src]="conversation.other.avatarUrl" alt="" />
+            } @else {
+              <span class="avatar initial" aria-hidden="true">{{ conversation.other.name.charAt(0).toUpperCase() }}</span>
+            }
+            <span class="thread-text">
+              <b>{{ conversation.other.name }}</b>
+              @if (conversation.lastMessage; as last) {
+                <small class="preview">{{ last.mine ? 'Vous : ' : '' }}{{ last.text }}</small>
+              }
+            </span>
+            <span class="thread-side">
+              @if (conversation.lastMessageAt) {
+                <small>{{ ago(conversation.lastMessageAt) }}</small>
+              }
+              @if (conversation.unread > 0) {
+                <span class="dot" [attr.aria-label]="conversation.unread + ' message(s) non lu(s)'">{{ conversation.unread }}</span>
+              }
+            </span>
+          </a>
+        </li>
+      } @empty {
+        <li class="empty">Aucune discussion. Écrivez à un ami ! 💬</li>
+      }
+    </ul>
+  </aside>
+
+  <!-- ================= Colonne de droite : la discussion ouverte ================= -->
+  <article class="chat card" aria-live="polite">
+    @if (!activeId()) {
+      <div class="placeholder">
+        <img class="art" src="illustrations/femme-notes.svg" alt="" />
+        <p>Choisissez une discussion, ou écrivez à un ami depuis la page <a routerLink="/friends">Amis</a>.</p>
+      </div>
+    } @else {
+      @if (chatLoading()) {
+        <p role="status">Chargement…</p>
+      }
+      @if (chatError()) {
+        <p class="error" role="alert">{{ chatError() }}</p>
+        <a routerLink="/messages">← Revenir aux discussions</a>
+      }
+
+      @if (chat(); as chat) {
+        <header class="chat-head">
+          <a class="back" routerLink="/messages" aria-label="Revenir aux discussions">←</a>
+          @if (chat.other.avatarUrl) {
+            <img class="avatar" [src]="chat.other.avatarUrl" alt="" />
+          } @else {
+            <span class="avatar initial" aria-hidden="true">{{ chat.other.name.charAt(0).toUpperCase() }}</span>
+          }
+          <!-- Le nom mène à la page profil de l'ami. -->
+          <a class="who" [routerLink]="['/musiciens', chat.other.id]"><b>{{ chat.other.name }}</b></a>
+        </header>
+
+        <!-- Les bulles : les miennes à droite (ambre), celles de l'ami à gauche. -->
+        <ol class="bubbles" #scroller>
+          @for (message of chat.messages; track message.id) {
+            <li class="bubble" [class.mine]="message.mine">
+              <!-- {{ }} échappe le HTML : un message « <b>… » s'affiche tel quel, sans danger. -->
+              <p>{{ message.text }}</p>
+              <time [attr.datetime]="message.createdAt" [title]="message.createdAt">{{ ago(message.createdAt) }}</time>
+            </li>
+          } @empty {
+            <li class="empty">Dites bonjour à {{ chat.other.name }} 👋</li>
+          }
+        </ol>
+
+        @if (chat.canSend) {
+          <form class="composer" [formGroup]="form" (ngSubmit)="send()">
+            <textarea formControlName="text" rows="2" [attr.maxlength]="maxLength"
+              placeholder="Écrire un message… (Entrée pour envoyer)" aria-label="Votre message"
+              (keydown)="onKeydown($event)"></textarea>
+            <button type="submit" [disabled]="sending() || !form.controls.text.value.trim()">
+              {{ sending() ? '…' : 'Envoyer' }}
+            </button>
+          </form>
+          @if (sendError()) {
+            <p class="error" role="alert">{{ sendError() }}</p>
+          }
+        } @else {
+          <p class="readonly">Vous n’êtes plus amis : vous pouvez relire cette discussion, mais plus y répondre.</p>
+        }
+      }
+    }
+  </article>
+</section>
